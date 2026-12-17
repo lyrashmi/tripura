@@ -443,10 +443,13 @@ textarea.latin-font {
     line-height: 1.9;
     letter-spacing: 0.015em;
 }
-textarea.dev-font {
+textarea.dev-font,
+#verse:placeholder-shown {
     font-family: var(--font-dev);
     font-size: 1.18rem;
     line-height: 2.1;
+}
+textarea.dev-font {
     position: relative;
     top: 2px;
 }
@@ -2066,7 +2069,7 @@ input#searchInput::placeholder {
     #mobileMetre { display: block; width: 100%; margin-bottom: 16px; }
     .chandas .tab { font-size: .75rem; padding: 10px 12px; letter-spacing: .08em; }
     .chandas .beats button { min-width: 36px; padding: 6px; }
-    #verse { padding: 12px; }
+    #verse:not(:placeholder-shown) { padding: 12px; }
     #memory { font-size: 1.35rem; }
 }
 .chandas .stanza + .stanza {
