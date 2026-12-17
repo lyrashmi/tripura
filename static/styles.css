@@ -1230,7 +1230,10 @@ input[type=range] {
     color: var(--ink-muted);
     text-transform: none;
 }
-.learn-sec p {
+.learn-sec p,
+#learnMetre p,
+#reference p:not(.ch-caption),
+#mnemonic p {
     font-size: 1.06rem;
     line-height: 1.9;
     color: var(--ink-soft);
@@ -1239,7 +1242,8 @@ input[type=range] {
 .learn-sec p:last-child {
     margin-bottom: 0;
 }
-.learn-sec strong {
+.learn-sec strong,
+#learnMetre b {
     color: inherit;
     font-weight: 600;
 }
@@ -1494,7 +1498,7 @@ input[type=range] {
 /* ---------- Tool Cards ---------- */
 .tools {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 22px;
 }
 
@@ -1567,6 +1571,7 @@ input[type=range] {
 }
 
 .tool-desc {
+    flex-grow: 1;
     font-size: 1rem;
     line-height: 1.75;
     color: var(--ink-soft);
@@ -1610,13 +1615,12 @@ footer .om {
 /* ═══════════════════════════════════════════════════════════════
    RESPONSIVE — Homepage Additions
    ═══════════════════════════════════════════════════════════════ */
+.tool-card:nth-of-type(4) { animation-delay: .31s; }
 @media (max-width: 1080px) {
     .tools {
         grid-template-columns: 1fr 1fr;
     }
-    .tool-card:nth-of-type(3) {
-        grid-column: 1 / -1;
-    }
+
 }
 
 @media (max-width: 820px) {
@@ -1626,9 +1630,7 @@ footer .om {
     .tools {
         grid-template-columns: 1fr;
     }
-    .tool-card:nth-of-type(3) {
-        grid-column: auto;
-    }
+
     .tool-card {
         padding: 38px 22px 28px;
     }
@@ -1965,4 +1967,199 @@ input#searchInput::placeholder {
     border-radius: 10px;
     padding: 8px 13px;
     font: 1.05rem/1.35 var(--font-latin);
+}
+
+/* Chandas */
+.chandas { --laghu: #466844; --fault: #a24933; }
+[data-theme="dark"] .chandas { --laghu: #aaca92; --fault: #f2a28a; }
+.chandas .panel {
+    padding: clamp(16px, 3vw, 36px);
+    margin-bottom: 22px;
+    min-width: 0;
+    font-size: 1.12rem;
+    line-height: 1.55;
+}
+.chandas .ch-row, .ch-legend, .chandas .beats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+.chandas .ch-row { justify-content: space-between; }
+.chandas .panel button {
+    font: inherit;
+    font-size: 1rem;
+    padding: 6px 16px;
+    border-radius: 24px;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid var(--line);
+    cursor: pointer;
+}
+.chandas .panel button:is(:hover,:focus-visible,.selected,[aria-pressed=true]), #memory .selected {
+    background: var(--gold-100);
+    border-color: var(--gold-500);
+    color: var(--gold-700);
+}
+.chandas .panel button:disabled { opacity: .5; cursor: default; }
+.chandas select { width: auto; max-width: 100%; font-size: 1rem; }
+#verse {
+    background: var(--input-bg);
+    font: 1.32rem/1.95 var(--font-latin),var(--font-dev);
+    min-height: 146px;
+    margin: 14px 0 6px;
+}
+#count, .ch-legend, .ch-caption, .chandas .examples {
+    color: var(--ink-muted);
+    font-size: 1rem;
+}
+.ch-legend, #scan, #reference, #explain, #memory, #groupNote { text-align: center; }
+.chandas .examples, #explain {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+    justify-content: center;
+}
+.chandas .ch-dev, #memory {
+    font: 2rem/1.7 var(--font-dev);
+    color: var(--gold-600);
+}
+.chandas h2 { font-size: 1.85rem; font-weight: 500; }
+.chandas .ch-caption { margin-top: 20px; }
+.chandas .beats { gap: 6px; margin: 10px 0 18px; }
+.chandas .beats button {
+    border-radius: 9px;
+    padding: 7px 8px;
+    min-width: 43px;
+    font-size: 1.18rem;
+    line-height: 1.45;
+}
+.beats span, .beats b { display: block; }
+.beats .akshara { font: 1.1rem/1.9 var(--font-dev); }
+.chandas .light, .chandas .light b { color: var(--laghu); }
+.chandas .heavy, .chandas .heavy b, .chandas .ch-legend a { color: var(--gold-700); }
+.chandas .beats .mismatch { border-color: var(--fault); }
+.chandas .warning, .chandas .mismatch b { color: var(--fault); }
+.chandas .library { display: grid; grid-template-columns: 230px minmax(0,1fr); gap: 22px; }
+.chandas .ch-legend, .chandas .panel p, #scan { margin: 16px 0; }
+.chandas #catalogue { padding: 15px; }
+#catalogue button { display: block; width: 100%; text-align: left; border-color: transparent; font-size: 1.1rem; }
+#mobileMetre { display: none; }
+#reference, #mnemonic { color: var(--ink-soft); }
+#reference > small { line-height: 1.9; }
+#reference blockquote {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    border-block: 1px solid var(--line);
+    padding: 20px 0;
+    margin: 20px 0;
+    font: 1.18rem/1.9 var(--font-latin),var(--font-dev);
+}
+#mnemonic summary { cursor: pointer; color: var(--gold-700); }
+#memory { margin: 16px 0; }
+#memory span { padding: 4px; }
+#groups { justify-content: center; }
+@media (max-width: 820px) {
+    .chandas .library { display: block; }
+    #catalogue { display: none; }
+    #mobileMetre { display: block; width: 100%; margin-bottom: 16px; }
+    .chandas .tab { font-size: .75rem; padding: 10px 12px; letter-spacing: .08em; }
+    .chandas .beats button { min-width: 36px; padding: 6px; }
+    #verse { padding: 12px; }
+    #memory { font-size: 1.35rem; }
+}
+.chandas .stanza + .stanza {
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+    margin-top: 24px;
+}
+.chandas .beats .yati { margin-right: 10px; position: relative; }
+.chandas .yati::after {
+    content: "";
+    position: absolute;
+    top: 10%;
+    bottom: 10%;
+    right: -9px;
+    border-right: 2px solid var(--gold-500);
+}
+.chandas .beats .missing {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7px 10px;
+    color: var(--fault);
+    border: 1px dashed currentColor;
+    border-radius: 9px;
+}
+.chandas .target { color: var(--ink-muted); border-bottom: 1px solid var(--line); }
+.ch-notice { display: block; color: var(--ink-soft); }
+.beat-detail:not(:empty) { background: var(--gold-100); padding: 12px; border-radius: 10px; margin-bottom: 10px; }
+.chandas .switch input:focus-visible + .track { outline: 2px solid var(--gold-600); }
+.source-line { overflow-wrap: anywhere; font: 1.15rem/2 var(--font-latin),var(--font-dev); }
+.source-line mark { background: var(--gold-300); color: var(--ink); border-radius: 4px; }
+
+/* Metre library • keep each gaṇa intact at every width */
+#reference h3 {
+    margin: 20px 0 6px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--gold-700);
+}
+.metre-strip, .weight-row, .variations {
+    display: flex;
+    justify-content: center;
+}
+.metre-strip { flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+#reference .metre-strip button, .single-weight {
+    display: grid;
+    place-content: center;
+    min-height: 60px;
+    border-radius: 10px;
+    padding: 5px 8px;
+    line-height: 1.3;
+}
+.single-weight {
+    background: var(--cream-deep);
+    color: var(--ink-muted);
+    border: 1px solid var(--line-soft);
+}
+.weight-row { font-size: 1.2rem; white-space: nowrap; }
+.weight-row > span { width: 1em; position: relative; }
+.pause-after::after {
+    content: "";
+    position: absolute;
+    top: 10%;
+    right: -1px;
+    height: 80%;
+    border-right: 2px solid var(--gold-500);
+}
+.group-name { font-size: .96rem; }
+.variations { flex-wrap: wrap; gap: 14px 20px; margin-top: 16px; }
+.variations .metre-strip { margin: 4px 0; }
+.variations small { display: block; color: var(--ink-muted); font-size: .9rem; }
+#groups button { white-space: nowrap; }
+@media (max-width: 480px) {
+    .metre-strip { gap: 4px; }
+    #reference .metre-strip button, .single-weight { padding-inline: 5px; }
+    .weight-row { font-size: 1.05rem; }
+}
+#learnMetre summary { cursor: pointer; color: var(--gold-700); }
+#lessons { justify-content: center; }
+#lesson { padding: 14px; background: var(--gold-100); border-radius: 12px; }
+#catalogue button[aria-pressed=true] { border-color: var(--gold-500); font-weight: 600; }
+#speakerOption:not([hidden]) { display: block; margin-top: 12px; }
+.stanza > button { margin-bottom: 12px; }
+#tabFirst .ch-legend {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 10px 0;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--line-soft);
+}
+.chandas .beats button { scroll-margin-top: 110px; }
+@media (max-width: 600px) {
+    #tabFirst .ch-legend { gap: 3px 12px; font-size: .92rem; }
 }
