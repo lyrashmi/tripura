@@ -46,3 +46,9 @@ function libraryRows(m){
         keys:groups.split(' ')
     }));
 }
+
+const readingPages={
+    'Anuṣṭubh':'anustubh','Indravajrā':'upajati','Upendravajrā':'upajati','Upajāti':'upajati',
+    'Vaṃśastha':'vamshastha','Drutavilambita':'drutavilambita','Vasantatilakā':'vasantatilaka',
+    'Mālinī':'malini','Mandākrāntā':'mandakranta','Śikhariṇī':'sikharini','Śārdūlavikrīḍita':'sardulavikridita'
+};

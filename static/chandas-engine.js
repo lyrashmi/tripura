@@ -65,10 +65,11 @@ function scanLine(tokens){
         const text=tokens.slice(from,end).map(t=>t.s).join('');
         const long=!['a','i','u','ṛ','ḷ'].includes(v);
         const closed=cluster.length>=2 || (next===tokens.length && cluster.length>0);
-        const reason=long?'Long vowel '+v:
-            mark?'Followed by '+({ṃ:'anusvāra',ḥ:'visarga','m̐':'candrabindu'})[mark.s]:
-            cluster.length>=2?'Heavy before the cluster '+cluster.map(t=>t.s).join(''):
-            next===tokens.length&&cluster.length?'Closed by a final consonant':'Short vowel '+v+' in an open syllable';
+        const reason=long?'The long vowel '+v+' makes this syllable heavy':
+            mark?'The '+({ṃ:'anusvāra (ṃ)',ḥ:'visarga (ḥ)','m̐':'candrabindu'})[mark.s]+' after '+v+' makes this syllable heavy':
+            cluster.length>=2?'The vowel '+v+' is short, but the consonants '+cluster.map(t=>t.s).join(' and ')+' that follow make this syllable heavy':
+            closed?'The final consonant '+cluster[0].s+' closes the syllable, making it heavy':
+            'The vowel '+v+' is short and the syllable ends in a vowel, so it is light';
         const syllable={text,om:text==='oṃ' && tokens[pos].start===tokens[end-1].start,reason,weight:long||mark||closed?'G':'L',
             start:tokens[from].start,end:tokens[end-1].end,breakAfter:tokens.slice(pos+1,next+1).some(t=>t.gap)};
         from=end;
@@ -237,7 +238,7 @@ function quantity(n,word){
 function scanSummary(result,manual){
     const {m,scans,count,error,cost,warning,alternatives}=result;
     if(error) return 'Some of the text could not be read.';
-    if(!m) return count<8?'Add more syllables to identify the metre.':'No matching metre found.';
+    if(!m) return count<8?'Enter at least eight syllables to identify a metre.':'No close match among the '+metres.length+' metres in the library.';
     const parts=[];
     if(cost||warning) parts.push(manual?'Comparing with '+m.name:'Possible match');
     else if(scans.length===4) parts.push('Complete verse');

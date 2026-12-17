@@ -2,10 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {metres,analyse,dev,latin,stanzas,libraryRows,ganas,quantity,scanSummary,slokaCadence}=vm.runInNewContext(
-    ['transliteration-engine','chandas-metres','chandas-engine'].map(file=>
+const {metreGuide,scanLegend,rhythmGroups,metres,analyse,dev,latin,stanzas,libraryRows,ganas,quantity,scanSummary,slokaCadence}=vm.runInNewContext(
+    ['transliteration-engine','chandas-metres','chandas-engine','chandas-guide'].map(file=>
         fs.readFileSync(require.resolve('../static/'+file+'.js'),'utf8')).join('\n')+
-    '\n({metres,libraryRows,ganas,quantity,scanSummary,slokaCadence,stanzas:analyseStanzas,analyse:analyseChandas,dev:iastToDevanagari,latin:devanagariToIAST})');
+    '\n({metreGuide,scanLegend,rhythmGroups,metres,libraryRows,ganas,quantity,scanSummary,slokaCadence,stanzas:analyseStanzas,analyse:analyseChandas,dev:iastToDevanagari,latin:devanagariToIAST})');
 for(const m of metres) test(m.name,()=>{
     const input=latin(m.example);
     for(const text of [m.example,dev(input),input.toUpperCase().normalize('NFD')]){
@@ -177,4 +177,25 @@ test('summary labels distinguish incomplete input from half verses',()=>{
     assert.equal(slokaCadence(half.scans[1]),'ja');
     assert.ok(!analyse('ā'.repeat(8)).m);
     assert.ok(analyse('ā'.repeat(8),'Anuṣṭubh').m);
+});
+test('guidance distinguishes examples, half verses and comparisons',()=>{
+    const full=analyse(metres[0].example);
+    assert.equal(metreGuide(full),metres[0].description);
+    assert.match(metreGuide(analyse(metres[1].example),true),/example shows one pāda/);
+    assert.match(metreGuide(analyse(metres[0].example.split('।')[0])),/half a verse/);
+    assert.match(metreGuide(analyse('a | i','Anuṣṭubh')),/Compare/);
+});
+test('legends show only relevant symbols without changing results',()=>{
+    assert.equal([...scanLegend(stanzas('ā'),false)].join(''),'G');
+    const results=stanzas(metres[9].example);
+    const before=JSON.stringify(results);
+    assert.ok(!scanLegend(results,false).has('│'));
+    assert.ok(scanLegend(results,true).has('│'));
+    assert.equal(JSON.stringify(results),before);
+});
+test('groups from the start preserve the trailing two syllables',()=>{
+    const row=analyse(metres[0].example).scans[0].row;
+    const groups=rhythmGroups(row);
+    assert.equal(groups.map(g=>g.start).join(','),'0,3,6');
+    assert.equal(groups.map(g=>g.name||g.weights).join(','),'ma,sa,GG');
 });

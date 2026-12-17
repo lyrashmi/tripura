@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Identify Sanskrit metres in Devanāgarī or IAST.">
 <title>Chandas - Sanskrit Poetic Metre</title>
-<!--# set var="asset_version" value="1.0.10" -->
+<!--# set var="asset_version" value="1.0.11" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -27,6 +27,7 @@
         <p class="subtitle">Sanskrit Poetic Metre</p>
     </header>
 
+    <p class="ch-intro">Explore the rhythm of Sanskrit poetry. Enter a verse to find its metre and see how each syllable shapes the rhythm.</p>
     <div class="tabbar">
         <button class="tab active" id="tabBtnFirst">Analyse</button>
         <button class="tab" id="tabBtnSecond">Metre library</button>
@@ -44,32 +45,43 @@
             </div>
             <div class="ch-row examples" id="examples">Try an example</div>
         </section>
-        <section class="panel">
+        <p id="explain" aria-live="polite"></p>
+        <section class="panel" id="analysis" hidden>
             <div class="ch-row">
                 <select id="compare" aria-label="Compare with a metre"><option value="">Auto-detect metre</option></select>
                 <select id="script" aria-label="Display script">
                     <option value="auto">Original script</option><option>Devanāgarī</option><option>IAST</option><option value="Parallel">Both scripts</option>
                 </select>
-                <label class="switch"><input id="showGanas" type="checkbox">
+                <label class="switch"><input id="detailed" type="checkbox">
                     <span class="track"><span class="knob"></span></span>
-                    <span class="lbl">Show gaṇas</span>
+                    <span class="lbl">Detailed analysis</span>
                 </label>
                 <button id="copy" disabled>Copy analysis</button>
             </div>
             <label id="speakerOption" hidden><input type="checkbox" id="includeSpeakers"> Include speaker headings in the syllable count</label>
-            <div class="ch-legend"><span class="light">⏑ Laghu · light</span> <span class="heavy">– Guru · heavy</span> <span>× Either</span> <span>│ Yati · pause</span> <span>* Counted as heavy at the end</span></div>
+            <div class="ch-legend" id="legend"></div>
             <div id="scan"></div>
-            <div id="explain" aria-live="polite"></div>
         </section>
         <details class="panel" id="learnMetre">
             <summary>Understanding Sanskrit metre</summary>
-            <p><b>Chandas · छन्दस्</b> is the rhythm of Sanskrit poetry. A verse in these metres has four parts. Each part is a <b>pāda · पाद</b>.</p>
-            <p>A <b>mātrā · मात्रा</b> is a unit of time. A light syllable (<b>laghu · लघु</b> ⏑) lasts one mātrā. A heavy syllable (<b>guru · गुरु</b> –) lasts two.</p>
-            <p>Select an example to see what gives a syllable its weight.</p>
+            <h3>What is Chandas?</h3>
+            <p>Chandas (छन्दस्) describes the rhythm of a verse. Each metre follows a pattern of light and heavy syllables.</p>
+            <h3>What makes a syllable light or heavy?</h3>
+            <p>A <b>mātrā</b> is a unit of time. A light syllable (<b>laghu</b> ⏑) lasts one mātrā. A heavy syllable (<b>guru</b> –) lasts two. Select an example to explore the difference.</p>
             <div class="ch-row" id="lessons"></div>
             <p id="lesson" aria-live="polite"></p>
-            <p>A <b>gaṇa · गण</b> groups three syllables by weight. A <b>yati · यति</b> is a pause within a pāda.</p>
-            <p>In an Anuṣṭubh śloka, the first and third pādas can follow an alternative pattern called a <b>vipulā · विपुला</b>.</p>
+            <h3>How is a verse divided?</h3>
+            <p>A verse can be printed on two lines and still have four parts. Each part is a <b>pāda</b>. Select a quarter of Kālidāsa’s opening verse in the Raghuvaṃśa to see its rhythm.</p>
+            <div id="quarters"></div>
+            <p id="quarterInfo" aria-live="polite"></p>
+            <h3>What are gaṇas?</h3>
+            <p>A <b>gaṇa</b> is a group of three syllables. Select a pattern to see its three syllables in the memory aid. In Anuṣṭubh, pay special attention to syllables 5–7. The first and third pādas can use alternative patterns called <b>vipulās</b>.</p>
+            <div id="lessonMemory" lang="sa"></div>
+            <div id="lessonGroups" class="ch-row"></div>
+            <h3>Where should I pause?</h3>
+            <p>A pause within a pāda is called a <b>yati</b>. In this example from Kālidāsa’s Meghadūta, pause after syllables 4 and 10.</p>
+            <p id="pauseExample"></p>
+            <p>Use a line break or । between pādas or half-verses. Separate stanzas with a blank line or ॥.</p>
         </details>
     </div>
     <div id="tabSecond" class="hidden">
@@ -86,7 +98,7 @@
             <div class="ch-row" id="groups"></div>
             <p id="groupNote" aria-live="polite"></p>
         </details>
-        <p class="ch-legend">Further reading · <a href="https://prakrit.info/vrddhi/meter/anustubh">Vṛddhi’s guide to Sanskrit metre</a></p>
+        <p class="ch-legend">Further reading · <a id="further" href="https://prakrit.info/vrddhi/meter/anustubh">Vṛddhi’s guide to Sanskrit metre</a></p>
     </div>
 <!--# set var="footer_text" value="computed locally, nothing leaves your browser" -->
 <!--# include virtual="/includes/footer.html" -->
@@ -96,6 +108,7 @@
 <!--# include virtual="/static/transliteration-engine.js" -->
 <!--# include virtual="/static/chandas-metres.js" -->
 <!--# include virtual="/static/chandas-engine.js" -->
+<!--# include virtual="/static/chandas-guide.js" -->
 <!--# include virtual="/static/chandas-ui.js" -->
 </script>
 <script src="/static/ui-logic.js"></script>

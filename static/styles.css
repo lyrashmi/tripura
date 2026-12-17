@@ -2163,3 +2163,30 @@ input#searchInput::placeholder {
 @media (max-width: 600px) {
     #tabFirst .ch-legend { gap: 3px 12px; font-size: .92rem; }
 }
+
+/* Chandas reading and teaching examples */
+.ch-intro, .metre-guide, #learnMetre h3, #lessonMemory, #quarterInfo, #pauseExample {
+    text-align: center;
+    color: var(--ink-soft);
+    line-height: 1.75;
+}
+.ch-intro, #scan .metre-guide { max-width: 58ch; margin: 0 auto 22px; font-size: 1.1rem; }
+#scan .metre-guide { margin-top: 10px; }
+#explain:empty, #legend:empty, .group-links:empty, #tabSecond .ch-legend[hidden] { display: none; }
+#learnMetre h3 { margin-top: 24px; font-weight: 600; font-size: 1.18rem; }
+#quarters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; max-width: 38rem; margin: auto; }
+#quarters button, #lessonMemory { font: 1.18rem/2 var(--font-dev); }
+#lessonMemory { font-size: 1.65rem; margin-bottom: 12px; }
+#lessonMemory span { padding: 3px; }
+#lessonMemory .selected, .chandas .beats .group-hit { background: var(--gold-100); color: var(--gold-700); outline: 1px solid var(--gold-500); }
+#lessonGroups,.group-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; align-items: center; }
+.group-links { margin: 10px 0 20px; font-size: 1rem; color: var(--ink-soft); }
+.group-links span { flex-basis: 100%; }
+.group-links button { white-space: nowrap; }
+.vipula { margin: 16px 0; }
+.vipula summary { cursor: pointer; color: var(--gold-700); }
+#reference .ch-caption { margin: 8px 0 20px; }
+@media (max-width: 600px) {
+    #quarters { grid-template-columns: 1fr; }
+    #lessonMemory { font-size: 1.3rem; }
+}
