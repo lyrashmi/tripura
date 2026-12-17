@@ -40,19 +40,15 @@ const iastVowelMatra = {
     'e':'े','ai':'ै','o':'ो','au':'ौ'
 };
 
-const consonants = new Set(['k','kh','g','gh','ṅ','c','ch','j','jh','ñ','ṭ','ṭh','ḍ','h','ṇ','t','th','d','dh','n','p','ph','b','bh','m','y','r','l','v','ś','ṣ','s','h']);
+const consonants = new Set(['k','kh','g','gh','ṅ','c','ch','j','jh','ñ','ṭ','ṭh','ḍ','ḍh','ṇ','t','th','d','dh','n','p','ph','b','bh','m','y','r','l','v','ś','ṣ','s','h']);
 const vowels = new Set(['a','ā','i','ī','u','ū','ṛ','ṝ','ḷ','ḹ','e','ai','o','au']);
 
 const CONSONANT_SET = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह';
 const MATRA_SET = 'ािीुूृॄॢॣेैोौ';
-const VOWEL_SET = 'अआइईउऊऋॠऌॡएऐओऔ';
 
 // FIX: Added `ch !== ''` to prevent empty strings from matching in `.includes()`
 const isConsonant = ch => ch !== '' && CONSONANT_SET.includes(ch);
 const isMatra = ch => ch !== '' && MATRA_SET.includes(ch);
-const isIndependentVowel = ch => ch !== '' && VOWEL_SET.includes(ch);
-const isDevanagari = ch => { const c = ch.charCodeAt(0); return c >= 0x0900 && c <= 0x097F; };
-const getStandaloneVowel = v => iastToDevMap[v] || v;
 
 function devanagariToIAST(input) {
     let result = '';
@@ -63,10 +59,8 @@ function devanagariToIAST(input) {
             const mapped = devToIastMap[ch];
             if (isConsonant(ch)) {
                 result += mapped;
-                if (i + 1 < input.length && input[i + 1] === '्') { i += 2; continue; }
-                if (i + 1 < input.length && isMatra(input[i + 1])) { i++; continue; }
-                if (i + 1 < input.length && (input[i + 1] === 'ं' || input[i + 1] === 'ँ' || input[i + 1] === 'ः')) { result += 'a'; i++; continue; }
-                if (i + 1 >= input.length || !isDevanagari(input[i + 1]) || isConsonant(input[i + 1]) || isIndependentVowel(input[i + 1])) { result += 'a'; }
+                const next = input[i + 1];
+                if (next !== '्' && !isMatra(next)) result += 'a';
             } else {
                 result += mapped;
             }
@@ -76,9 +70,9 @@ function devanagariToIAST(input) {
     return result;
 }
 function iastToDevanagari(input) {
+    input = input.normalize('NFC').replace(/[AĀIĪUŪṚṜḶḸEOKHGṄCJÑṬḌṆTDNPBMYRLVŚṢSṂḤ]/g, ch => ch.toLowerCase());
     let result = '';
     let i = 0;
-    const passthrough = ch => ' \n\t.,;:!?-()"\'0123456789'.includes(ch);
 
     const consumeConsonant = (cons, nextI) => {
         result += iastToDevMap[cons];
@@ -95,53 +89,33 @@ function iastToDevanagari(input) {
     };
 
     while (i < input.length) {
-        if (passthrough(input[i])) { result += input[i]; i++; continue; }
+        const ch = input[i];
+        // Preserve quotation marks at word boundaries.
+        if (ch === "'" || ch === '’') {
+            const betweenLetters = /[a-zāīūṛṝḷḹṅñṭḍṇśṣṃḥ]/;
+            result += betweenLetters.test(input[i - 1] || '') && betweenLetters.test(input[i + 1] || '')
+                ? iastToDevMap["'"] : ch;
+            i++;
+            continue;
+        }
 
-        let matched = false;
-        if (i + 1 < input.length) {
-            const two = input.substring(i, i + 2);
-            if (iastToDevMap[two]) {
-                if (consonants.has(two)) { i = consumeConsonant(two, i + 2); }
-                else { result += iastToDevMap[two]; i += 2; }
-                matched = true;
-            }
-        }
-        if (!matched) {
-            const one = input[i];
-            if (iastToDevMap[one] && consonants.has(one)) { i = consumeConsonant(one, i + 1); matched = true; }
-            else if (iastToDevMap[one] && !vowels.has(one)) { result += iastToDevMap[one]; i++; matched = true; }
-        }
-        if (!matched) {
-            if (i + 1 < input.length) {
-                const two = input.substring(i, i + 2);
-                if (vowels.has(two)) {
-                    const lastCh = result[result.length - 1] || '';
-                    result += isConsonant(lastCh) ? iastVowelMatra[two] : getStandaloneVowel(two);
-                    i += 2; matched = true;
-                }
-            }
-            if (!matched) {
-                const one = input[i];
-                if (vowels.has(one)) {
-                    const lastCh = result[result.length - 1] || '';
-                    if (one === 'a') { if (!isConsonant(lastCh)) result += 'अ'; }
-                    else { result += isConsonant(lastCh) ? iastVowelMatra[one] : getStandaloneVowel(one); }
-                    i++;
-                } else { result += one; i++; }
-            }
-        }
+        // A consonant consumes its vowel, so any vowel left here is independent.
+        const pair = input.slice(i, i + 2);
+        const token = iastToDevMap[pair] ? pair : ch;
+        i += token.length;
+        if (consonants.has(token)) i = consumeConsonant(token, i);
+        else result += iastToDevMap[token] || token;
     }
     return result;
 }
 
 /* ================= SLP1 → IAST (the Cologne encoding used inside <s> tags) ================= */
 
-const SLP_VOWELS = 'aAiIuUfFxXeEoO';
 const slpMap = {
     'a':'a','A':'ā','i':'i','I':'ī','u':'u','U':'ū',
     'f':'ṛ','F':'ṝ','x':'ḷ','X':'ḹ',
     'e':'e','E':'ai','o':'o','O':'au',
-    'k':'k','K':'kh','g':'g','G':'gh',
+    'k':'k','K':'kh','g':'g','G':'gh','N':'ṅ',
     'c':'c','C':'ch','j':'j','J':'jh','Y':'ñ',
     'w':'ṭ','W':'ṭh','q':'ḍ','Q':'ḍh','R':'ṇ',
     't':'t','T':'th','d':'d','D':'dh','n':'n',
@@ -166,19 +140,13 @@ function slpToIast(str) {
     let out = '';
     for (let i = 0; i < str.length; i++) {
         const ch = str[i];
-        if (ch === 'f') {
-            const prev = i > 0 ? str[i - 1] : '';
-            const next = i + 1 < str.length ? str[i + 1] : '';
-            if (SLP_VOWELS.indexOf(prev) > -1 && 'kKgG'.indexOf(next) > -1) { out += 'ṅ'; continue; }
-            out += 'ṛ';
-            continue;
-        }
         out += (slpMap[ch] !== undefined) ? slpMap[ch] : ch;
     }
     return out;
 }
 
 function iastToSlp(str) {
+    str = str.normalize('NFC');
     let out = '';
     for (let i = 0; i < str.length; i++) {
         const two = str.substr(i, 2);

@@ -60,9 +60,22 @@
         </div>
         <div class="field">
           <label for="fBTime">Birth time (local)</label>
-          <input type="time" id="fBTime" step="60" value="12:00">
+          <input type="time" id="fBTime" step="60" required>
+          <select id="fold" aria-label="Birth time UTC offset" hidden></select>
+        </div>
+        <div class="field full">
+          <small>Enter the local time on the birth record, even before sunrise. The Vedic weekday begins at sunrise.</small>
         </div>
         <div class="field full" id="birthLoc"></div>
+      </div>
+
+      <label class="switch" style="margin-top:18px">
+        <input type="checkbox" id="geometric" aria-describedby="sunriseHint">
+        <span class="track"><span class="knob"></span></span>
+        <span class="lbl">Use geometric sunrise and sunset</span>
+      </label>
+      <div id="sunriseHint" style="margin:5px 0 0 58px;color:var(--ink-muted);font-size:0.9rem">
+        By default, sunrise and sunset follow the Sun’s visible upper edge. This option uses the Sun’s centre and ignores how the atmosphere bends light.
       </div>
 
       <div class="subhead">Current residence</div>
@@ -117,9 +130,9 @@
           </button>
         </div>
         <p class="note">
-          Positions are computed entirely in your browser from a truncated solar/lunar theory
-          (Meeus-Schlyter series, ≈1-2′ of arc) with the <b>Lahiri (Chitrapākṣa)</b> ayanāṃśa -
-          typically within 2-5 minutes of Swiss-Ephemeris timings for tithi and nakṣatra boundaries.
+          Your browser calculates lunar longitude using Meeus’s periodic series and solar longitude
+          using Schlyter’s model, with an approximate <b>Lahiri (Chitrapākṣa)</b> ayanāṃśa.
+          Times near sign boundaries may differ from other calendars. Day offsets refer to the displayed Vedic date.
           Muhūrta windows follow the classical tables of the Muhūrta Chintāmaṇi tradition, scaled to the
           real sunrise-sunset span of the place.
         </p>
@@ -241,7 +254,7 @@
           <div class="learn-title">References &amp; further reading</div>
           <ul class="refs">
             <li>Jean Meeus, <em>Astronomical Algorithms</em> (Willmann-Bell) - the classic reference for Sun/Moon position mathematics.</li>
-            <li>Paul Schlyter, <em>How to compute planetary positions</em> - the truncated lunar series used here.</li>
+            <li>Paul Schlyter, <em>How to compute planetary positions</em> - the solar model used here.</li>
             <li>P.V.R. Narasimha Rao, <em>Vedic Astrology: An Integrated Approach</em> - includes the Tithi Praveśa technique and its use in annual charts.</li>
             <li>Pt. Sanjay Rath - tradition and articles on Tithi Praveśa (srath.com).</li>
             <li><em>Panchangam Calculations</em> - tables of Amṛta Ghaṭikā, Varjyam and Durmuhūrtam used for the muhūrta section.</li>

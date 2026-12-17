@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════════════════
    TITHI PRAVEŚA - browser engine
-   Astronomy : Schlyter/Meeus truncated series (Sun ~0.01°, Moon ~1–2′)
+   Astronomy : Schlyter Sun and Meeus lunar longitude
    Ayanāṃśa  : Lahiri / Chitrapākṣa
    Muhūrta   : classical tables, scaled to the real sunrise–sunset span
    ══════════════════════════════════════════════════════════════════════════ */
@@ -23,7 +23,7 @@ function toast(msg){
 }
 const row = (k, v) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 const devSpan = (en, dv) => `${en}<span class="dev">${dv}</span>`;
-const upto = h => (h === null || h === undefined) ? '' : ` <small>upto ${fmtH(h)}</small>`;
+
 
 /* ── Julian day ─────────────────────────────────────────────────────────── */
 const jdOf = ms => ms / 86400000 + 2440587.5;
@@ -54,33 +54,50 @@ function sunTrueLon(jd){
   return { lon: rev(deg(Math.atan2(y,x)) + w), M, r: Math.hypot(x,y) };
 }
 
+// Meeus, Astronomical Algorithms, table 47.A (D, M, M', F, microdegrees).
+// The final distance-only term has zero longitude amplitude.
+const lunarTerms = [
+ [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+ [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+ [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+ [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+ [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+ [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],
+ [2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],
+ [2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],
+ [0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],
+ [2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],
+ [2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],
+ [2,1,-2,0,691],[2,-1,0,-2,596],[4,0,1,0,549],[0,0,4,0,537],
+ [4,-1,0,0,520],[1,0,-2,0,-487],[2,1,0,-2,-399],[0,0,2,-2,-381],
+ [1,1,1,0,351],[3,0,-2,0,-340],[4,0,-3,0,330],[2,-1,2,0,327],
+ [0,2,1,0,-323],[1,1,-1,0,299],[2,0,3,0,294]
+];
+// Approximate TT minus UT in seconds, interpolated historical and projected values.
+const deltaT = [[1899,-4],[1910,10],[1920,21],[1930,24],[1940,24],[1950,29],
+ [1960,33],[1970,40],[1980,51],[1990,57],[2000,64],[2010,66],[2020,69],
+ [2026,69],[2050,93],[2100,203],[2150,328],[2202,447]];
 function moonPos(jd){
-  const d = jd - 2451543.5;
-  const ws = rev(282.9404 + 4.70935e-5*d), es = 0.016709 - 1.151e-9*d;
-  const Ms = rev(356.0470 + 0.9856002585*d);
-  const N = rev(125.1228 - 0.0529538083*d), i = 5.1454;
-  const w = rev(318.0634 + 0.1643573223*d), a = 60.2666, e = 0.054900;
-  const M = rev(115.3654 + 13.0649929509*d);
-  const E = kepler(M, e);
-  const xm = a*(Math.cos(E)-e), ym = a*Math.sqrt(1-e*e)*Math.sin(E);
-  let r = Math.hypot(xm, ym);
-  const v = deg(Math.atan2(ym, xm)), u = rev(v + w);
-  const Nr = rad(N), ir = rad(i), ur = rad(u);
-  const xh = r*(Math.cos(Nr)*Math.cos(ur) - Math.sin(Nr)*Math.sin(ur)*Math.cos(ir));
-  const yh = r*(Math.sin(Nr)*Math.cos(ur) + Math.cos(Nr)*Math.sin(ur)*Math.cos(ir));
-  const zh = r*(Math.sin(ur)*Math.sin(ir));
-  let lon = deg(Math.atan2(yh, xh));
-  let lat = deg(Math.atan2(zh, Math.hypot(xh, yh)));
-  const Lm = rev(N + w + M), Ls = rev(Ms + ws);
-  const D = rev(Lm - Ls), F = rev(Lm - N);
-  lon += (-1.274*Math.sin(rad(M-2*D)) + 0.658*Math.sin(rad(2*D)) - 0.186*Math.sin(rad(Ms))
-         - 0.059*Math.sin(rad(2*M-2*D)) - 0.057*Math.sin(rad(M-2*D+Ms)) + 0.053*Math.sin(rad(M+2*D))
-         + 0.046*Math.sin(rad(2*D-Ms)) + 0.041*Math.sin(rad(M-Ms)) - 0.035*Math.sin(rad(D))
-         - 0.031*Math.sin(rad(M+Ms)) - 0.015*Math.sin(rad(2*F-2*D)) + 0.011*Math.sin(rad(M-4*D)));
-  lat += (-0.173*Math.sin(rad(F-2*D)) - 0.055*Math.sin(rad(M-F-2*D)) - 0.046*Math.sin(rad(M+F-2*D))
-         + 0.033*Math.sin(rad(F+2*D)) + 0.017*Math.sin(rad(2*M+F)));
-  r += -0.58*Math.cos(rad(M-2*D)) - 0.46*Math.cos(rad(2*D));
-  return { lon: rev(lon), lat, r };
+  const year = 2000 + (jd-2451545)/365.2425;
+  let k=1;
+  while(k<deltaT.length-1 && year>deltaT[k][0]) k++;
+  const [a,b]=deltaT[k-1], [c,d]=deltaT[k];
+  const tt=jd+(b+(year-a)*(d-b)/(c-a))/86400;
+  return {lon:lunarLongitudeTT(tt)};
+}
+function lunarLongitudeTT(tt){
+  const t=(tt-2451545)/36525, t2=t*t, t3=t2*t, t4=t3*t;
+  const L=218.3164477+481267.88123421*t-.0015786*t2+t3/538841-t4/65194000;
+  const D=rad(297.8501921+445267.1114034*t-.0018819*t2+t3/545868-t4/113065000);
+  const M=rad(357.5291092+35999.0502909*t-.0001536*t2+t3/24490000);
+  const P=rad(134.9633964+477198.8675055*t+.0087414*t2+t3/69699-t4/14712000);
+  const F=rad(93.272095+483202.0175233*t-.0036539*t2-t3/3526000+t4/863310000);
+  const E=1-.002516*t-.0000074*t2;
+  let sum=3958*Math.sin(rad(119.75+131.849*t))+1962*Math.sin(rad(L)-F)
+          +318*Math.sin(rad(53.09+479264.29*t));
+  for(const [i,j,k,l,v] of lunarTerms)
+    sum+=v*(j===0?1:Math.abs(j)===1?E:E*E)*Math.sin(i*D+j*M+k*P+l*F);
+  return rev(L+sum/1e6);
 }
 
 const ayanamsa = jd => 23.85298 + (jd - 2451545.0) * 50.290966 / 3600 / 365.25;
@@ -165,17 +182,18 @@ function validTz(tz){
   if (!tz) return false;
   try{ new Intl.DateTimeFormat('en-US',{timeZone:tz}); return true; }catch(e){ return false; }
 }
-function localToUtcMs(y, m, d, h, mi, tz){
-  const asUTC = Date.UTC(y, m-1, d, h, mi, 0);
-  let guess = asUTC - tzOffsetHours(tz, asUTC)*3600000;
-  guess = asUTC - tzOffsetHours(tz, guess)*3600000;
-  return guess;
+function birthInstants(y,m,d,h,mi,tz){
+  const wall=Date.UTC(y,m-1,d,h,mi);
+  const offsets=new Set([-1,0,1].map(n=>tzOffsetHours(tz,wall+n*86400000)));
+  return [...offsets].map(off=>wall-off*3600000)
+    .filter(ms=>ms+tzOffsetHours(tz,ms)*3600000===wall).sort((a,b)=>a-b);
 }
 function fmtNum(h){
   const hh = Math.floor(h + 1e-9), mm = Math.round((h - hh)*60);
   return mm ? `${hh}:${String(mm).padStart(2,'0')}` : `${hh}`;
 }
 function fmtInTz(utcMs, tz, withTz){
+  utcMs=Math.round(utcMs/60000)*60000;
   const d = new Date(utcMs);
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: tz, hourCycle:'h23', day:'2-digit', month:'short', year:'numeric',
@@ -356,18 +374,20 @@ function yogaOf(jd){
 
 function crossings(jdA, jdB, fn, target, step){
   const out = [];
-  let prev = fn(jdA), pd = rev180(target - prev);
-  for (let jd = jdA + step; jd <= jdB; jd += step){
+  let left = jdA, pd = rev180(target - fn(left));
+  while (left < jdB){
+    const jd = Math.min(left + step, jdB);
     const v = fn(jd), d = rev180(target - v);
     if (pd > 0 && d <= 0){
-      let lo = jd - step, hi = jd;
+      let lo = left, hi = jd;
       for (let k=0;k<48;k++){
         const mid = (lo+hi)/2;
         if (rev180(target - fn(mid)) > 0) lo = mid; else hi = mid;
       }
-      out.push((lo+hi)/2);
+      // Use the first representable instant on the new side of the boundary.
+      out.push(hi);
     }
-    prev = v; pd = d;
+    left = jd; pd = d;
   }
   return out;
 }
@@ -391,7 +411,7 @@ function findPravesha(birthJd, year){
   const inRashi = all.filter(jd => Math.floor(sidereal(jd).sun/30) === r0);
   const birthD = new Date(msOf(birthJd));
   let anchor = jdUTC(year, birthD.getUTCMonth()+1, birthD.getUTCDate());
-  const sr = crossings(jdA, jdB, jd => sidereal(jd).sun, b.sun, 0.5)
+  const sr = crossings(jdA, jdB, jd => rev(sunTrueLon(jd).lon-ayanamsa(jd)), b.sun, 0.5)
               .filter(jd => jd >= jdUTC(year,1,1) && jd <= jdUTC(year,12,31,23.99));
   if (sr.length) anchor = sr[0];
   if (!inRashi.length) return { jd:null, n0, r0, natalSun:b.sun, anchor, candidates:all, matched:[] };
@@ -400,13 +420,12 @@ function findPravesha(birthJd, year){
 }
 
 function lunarMonth(jd){
-  const el = elongAt(jd);
-  const back = prevBoundary(jd, elongAt, 0, 2.0);
-  const startJd = back !== null ? back : jd - el/12.19;
+  const startJd = prevBoundary(jd, elongAt, 0, 32);
+  if (startJd === null) throw new Error('Cannot locate preceding new moon.');
   const r1 = Math.floor(sidereal(startJd).sun/30);
   const nx = nextBoundary(startJd + 0.05, elongAt, 0, 32);
   const adhika = nx ? (Math.floor(sidereal(nx).sun/30) === r1) : false;
-  const idx = (r1 + 11) % 12;
+  const idx = (r1 + 1) % 12;
   return { en:(adhika ? 'Adhika ' : '') + MONTHS[idx][0], dev:(adhika ? 'अधिक ' : '') + MONTHS[idx][1], adhika };
 }
 function samvatsara(jd){
@@ -420,14 +439,14 @@ function samvatsara(jd){
 /* ── Muhūrta ────────────────────────────────────────────────────────────── */
 const localMidnightUtc = (y,m,d,tzH) => Date.UTC(y, m-1, d) - tzH*3600000;
 
-function vedicDay(utcMs, lat, lon, tz){
+function vedicDay(utcMs, lat, lon, tz, h0){
   const p = datePartsInTz(utcMs, tz);
   function riseSet(y,m,d){
     const off = tzOffsetHours(tz, Date.UTC(y,m-1,d,12));
-    const st = sunTimes(y,m,d,lat,lon,off);
+    const st = sunTimes(y,m,d,lat,lon,off,h0);
     if (!st) return null;
     const mid = localMidnightUtc(y,m,d,off);
-    return { riseMs: mid + st.riseH*3600000, setMs: mid + st.setH*3600000, tzH: off };
+    return { y,m,d, riseMs: mid + st.riseH*3600000, setMs: mid + st.setH*3600000, tzH: off };
   }
   const dObj  = new Date(Date.UTC(p.y, p.m-1, p.d));
   const prevD = new Date(dObj.getTime() - 86400000), nextD = new Date(dObj.getTime() + 86400000);
@@ -441,40 +460,54 @@ function vedicDay(utcMs, lat, lon, tz){
     next = shift;
   }
   if (!cur || !next || !prev) return null;
-  return { y:p.y, m:p.m, d:p.d, tzH:cur.tzH,
+  return { y:cur.y, m:cur.m, d:cur.d, tzH:cur.tzH, tz,
            riseMs:cur.riseMs, setMs:cur.setMs, nextRiseMs:next.riseMs, prevSetMs:prev.setMs };
 }
 
-function fmtH(h){
-  if (h === null || h === undefined || !isFinite(h)) return '-';
-  let suf = '';
-  while (h >= 24){ h -= 24; suf = ' (+1)'; }
-  while (h < 0){ h += 24; suf = ' (−1)'; }
-  let hh = Math.floor(h + 1e-6);
-  let mm = Math.round((h - hh)*60);
-  if (mm === 60){ mm = 0; hh = (hh+1) % 24; }
-  return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}${suf}`;
+// Durations use elapsed hours. Convert each endpoint separately for DST.
+function eventClock(day,h){
+  if (!Number.isFinite(h)) return '-';
+  const base=Date.UTC(day.y,day.m-1,day.d);
+  const ms=Math.round((base+(h-day.tzH)*3600000)/60000)*60000;
+  const offset=tzOffsetHours(day.tz,ms);
+  const local=new Date(ms+offset*3600000);
+  const delta=Math.floor((local-base)/86400000);
+  const suffix=delta ? ' ('+(delta>0?'+':'')+delta+')' : '';
+  const zone=offset===day.tzH?'':' UTC'+(offset>=0?'+':'-')+fmtNum(Math.abs(offset));
+  return local.toISOString().slice(11,16)+suffix+zone;
 }
-const fmtRange = (a,b) => `${fmtH(a)} – ${fmtH(b)}`;
+function solarLabel(day,ms){
+  return [day.d,MON[day.m-1],day.y,ms<day.setMs?'day':'night'].join(' ');
+}
+function signWarning(jd,fn,minutes,label,tz){
+  const start=jd-minutes/1440, end=jd+minutes/1440;
+  let lo=start, sign=Math.floor(fn(lo)/30);
+  for(let hi=start+1/1440;hi<=end+1e-8;hi+=1/1440){
+    if(Math.floor(fn(hi)/30)!==sign){
+      let right=hi;
+      for(let i=0;i<20;i++){
+        const mid=(lo+right)/2;
+        if(Math.floor(fn(mid)/30)===sign) lo=mid; else right=mid;
+      }
+      return label+' changes sign near '+fmtInTz(msOf(right),tz)+'. Check the recorded birth time.';
+    }
+    lo=hi;
+  }
+  return '';
+}
 const inRange  = (t,a,b) => t >= a && t <= b;
 
-function chandrabalam(day, lat, lon, moonLon, mid0){
-  const fav = new Set();
-  const M = Math.floor(moonLon/30);
-  [3,6,7,10,11].forEach(k => fav.add(((M - (k-1)) % 12 + 12) % 12));
-  const out = [];
-  let curR = null, segEnd = day.riseMs;
-  const stepMs = 5*60000;
-  for (let t = day.riseMs; t <= day.nextRiseMs; t += stepMs){
-    const jd = jdOf(t);
-    const r = Math.floor(rev(ascLon(jd, lat, lon) - ayanamsa(jd))/30);
-    if (r !== curR){
-      if (curR !== null && fav.has(curR)) out.push({ rasi:curR, upto:(segEnd - mid0)/3600000 });
-      curR = r;
-    }
-    segEnd = t;
+function chandrabalam(day,natal,mid0){
+  const out=[];
+  let start=jdOf(day.riseMs);
+  const end=jdOf(day.nextRiseMs);
+  while(start<end){
+    const rasi=Math.floor(moonLonSid(start)/30);
+    const stop=Math.min(end,nextBoundary(start,moonLonSid,30*(rasi+1),3) ?? end);
+    if([1,3,6,7,10,11].includes((rasi-natal+12)%12+1))
+      out.push({rasi,from:(msOf(start)-mid0)/3600000,upto:(msOf(stop)-mid0)/3600000});
+    start=stop;
   }
-  if (curR !== null && fav.has(curR)) out.push({ rasi:curR, upto:(day.nextRiseMs - mid0)/3600000 });
   return out;
 }
 
@@ -517,7 +550,7 @@ function muhurta(day, jdMoment, lat, lon, natalMoonRashi){
     varj = VARJ_X[ni].map(x => { const s = nakStartH + x*scale; return [s, s + nakDurH/15]; });
   }
 
-  const cb = chandrabalam(day, lat, lon, moonNow, mid0);
+  const cb = chandrabalam(day,natalMoonRashi,mid0);
   const moonR = Math.floor(moonNow/30);
   const csActive = (moonR === (natalMoonRashi + 7) % 12);
   const exitJd = nextBoundary(jdMoment, moonLonSid, ((moonR+1)*30) % 360, 3.0);
@@ -953,7 +986,7 @@ $('fUseCurr').addEventListener('change', e => $('currBox').classList.toggle('hid
 
 $('resetBtn').addEventListener('click', ()=>{
   $('fName').value = '';
-  $('fBDate').value = '1990-01-01'; $('fBTime').value = '12:00';
+  $('fBDate').value = '1990-01-01'; $('fBTime').value = ''; $('geometric').checked=false; $('fold').hidden=true;
   $('fYear').value = new Date().getFullYear();
   $('fUseCurr').checked = false; $('currBox').classList.add('hidden');
   birthLoc.clear(); currLoc.clear();
@@ -986,7 +1019,9 @@ async function cast(){
   const btn = $('castBtn');
   $('formErr').innerHTML = '';
   const name = $('fName').value.trim() || '-';
-  const bd = $('fBDate').value, bt = $('fBTime').value || '12:00';
+  const bd = $('fBDate').value, bt = $('fBTime').value;
+  if (!bt) return showErr('Enter the recorded local birth time to calculate lagna.');
+  const h0=$('geometric').checked?0:-0.8333;
   if (!bd){ showErr('Please choose a birth date.'); return; }
   const bp = bd.split('-').map(Number), by = bp[0], bm = bp[1], bdd = bp[2];
   const tp = bt.split(':').map(Number), bh = tp[0], bmi = tp[1] || 0;
@@ -1012,7 +1047,20 @@ async function cast(){
       }
     }
 
-    const birthMs = localToUtcMs(by,bm,bdd,bh,bmi,btz);
+    const choices=birthInstants(by,bm,bdd,bh,bmi,btz);
+    const fold=$('fold');
+    fold.hidden=choices.length<2;
+    if(!choices.length) return showErr('That clock time did not exist in this time zone. Check the birth record.');
+    if(choices.length>1){
+      const key=btz+choices.join(',');
+      if(fold.dataset.key!==key){
+        fold.dataset.key=key;
+        fold.replaceChildren(new Option('Choose the recorded offset',''));
+        for(const ms of choices) fold.add(new Option(fmtInTz(ms,btz),String(ms)));
+      }
+      if(!fold.value) return showErr('This time occurred twice. Choose the UTC offset beside birth time.');
+    }
+    const birthMs=choices.length===1?choices[0]:Number(fold.value);
     const birthJd = jdOf(birthMs);
     const bTzH = tzOffsetHours(btz, birthMs);
 
@@ -1031,23 +1079,23 @@ async function cast(){
       return;
     }
     const pvMs = msOf(pv.jd);
-    const pvDay = vedicDay(pvMs, B.lat, B.lon, btz);
+    const pvDay = vedicDay(pvMs, B.lat, B.lon, btz, h0);
     if (!pvDay){ showErr('Sunrise could not be computed for that place and date (polar day/night?).'); return; }
     const panB = panchangaAt(pv.jd, pvDay);
     const muh = muhurta(pvDay, pv.jd, B.lat, B.lon, natalMoonRashi);
 
-    const bDay = vedicDay(birthMs, B.lat, B.lon, btz);
+    const bDay = vedicDay(birthMs, B.lat, B.lon, btz, h0);
     if (!bDay){ showErr('Sunrise could not be computed at the birth place and date.'); return; }
     const panBirth = panchangaAt(birthJd, bDay);
-    const birthSun = sunTimes(bDay.y, bDay.m, bDay.d, B.lat, B.lon, bDay.tzH);
+    const birthSun = [bDay.riseMs,bDay.setMs].map(ms=>fmtInTz(ms,btz,false)).join(' – ');
 
     let curStr = null;
     if (!sameLoc){
-      const cDay = vedicDay(pvMs, C.lat, C.lon, ctz);
+      const cDay = vedicDay(pvMs, C.lat, C.lon, ctz, h0);
       curStr = fmtInTz(pvMs, ctz);
       if (cDay){
-        const cSun = sunTimes(cDay.y, cDay.m, cDay.d, C.lat, C.lon, cDay.tzH);
-        curStr += ` <small>vāra ${VARA[localDow(cDay.riseMs, cDay.tzH)][0]} · sunrise ${cSun ? fmtH(cSun.riseH) : '-'}</small>`;
+        const cSun = fmtInTz(cDay.riseMs,ctz,false);
+        curStr += ` <small>vāra ${VARA[localDow(cDay.riseMs, cDay.tzH)][0]} · sunrise ${cSun}</small>`;
       }
     }
 
@@ -1059,7 +1107,7 @@ async function cast(){
 
     renderReport({
       name, by, bm, bdd, bh, bmi, btz, ctz, year, B, C, sameLoc,
-      birthMs, birthJd, bTzH, nat, el0, t0, n0, y0, k0, ascT, ascR, lm, sv,
+      h0, birthMs, birthJd, bTzH, nat, el0, t0, n0, y0, k0, ascT, ascR, lm, sv,
       natalMoonRashi, pv, pvMs, pvDay, panB, panBirth, muh, curStr, birthSun, bDay,
       suns, moons, STEP
     });
@@ -1081,7 +1129,16 @@ function renderReport(R){
   const pv=R.pv, pvMs=R.pvMs, panB=R.panB, panBirth=R.panBirth, muh=R.muh;
   const nat=R.nat, t0=R.t0, n0=R.n0, y0=R.y0, k0=R.k0, ascT=R.ascT, ascR=R.ascR;
   const lm=R.lm, sv=R.sv, year=R.year;
+  const fmtH=h=>eventClock(R.pvDay,h);
+  const fmtRange=(a,b)=>fmtH(a)+' – '+fmtH(b);
+  const upto=h=>h==null?'':' <small>upto '+fmtH(h)+'</small>';
   const pvStr = fmtInTz(pvMs, btz);
+  const convention=R.h0===0?'Geometric (solar centre, no refraction)':'Apparent (upper limb, refraction)';
+  const warnings=[
+    signWarning(R.birthJd,moonLonSid,30,'Moon',btz),
+    signWarning(R.birthJd,j=>rev(ascLon(j,B.lat,B.lon)-ayanamsa(j)),10,'Lagna',btz)
+  ].filter(Boolean);
+  const moonDetail=nat.moon.toFixed(3)+'° sidereal · '+(nat.moon%30).toFixed(3)+'° in sign';
   const text = [];
 
   let html = `
@@ -1094,15 +1151,19 @@ function renderReport(R){
       ${RASHI[pv.r0].en}<span class="dev">${RASHI[pv.r0].dev}</span></div>
   </div>`;
 
-  const pvLocalYear = new Date(pvMs + R.bTzH*3600000).getUTCFullYear();
+  const pvLocalYear = new Date(pvMs + tzOffsetHours(btz,pvMs)*3600000).getUTCFullYear();
   if (pvLocalYear !== year){
-    const dd = new Date(pvMs + R.bTzH*3600000);
+    const dd = new Date(pvMs + tzOffsetHours(btz,pvMs)*3600000);
     html += `<div class="banner warn">Note - the Praveśa nearest the ${year} solar return falls on
       ${String(dd.getUTCDate()).padStart(2,'0')} ${MON[dd.getUTCMonth()]} ${dd.getUTCFullYear()}, because no
       ${t0.en} beginning falls inside calendar ${year} while the Sun is in ${RASHI[pv.r0].en}.</div>`;
   }
 
   text.push(`  ${name}  (${String(R.bdd).padStart(2,'0')}/${String(R.bm).padStart(2,'0')}/${R.by} ${String(R.bh).padStart(2,'0')}:${String(R.bmi).padStart(2,'0')} ${btz})`);
+  html+=warnings.map(w=>'<div class="banner warn">'+w+'</div>').join('');
+  text.push('    Sunrise convention · '+convention,'    Birth Vedic date · '+solarLabel(R.bDay,R.birthMs),
+    '    Praveśa Vedic date · '+solarLabel(R.pvDay,pvMs),'    Moon · '+moonDetail,
+    '    Birth instant · '+fmtInTz(R.birthMs,btz),...warnings);
   text.push(`    Birth location   : ${B.src}`);
   text.push(`    Current location : ${sameLoc ? 'same as birth' : C.src}`);
   text.push(`    Current timezone : ${sameLoc ? btz : ctz}`);
@@ -1121,6 +1182,8 @@ function renderReport(R){
     </div>
     <div class="rep-block">
       <div class="rep-title">Solar day &amp; longitudes <span class="dev">दिनमान</span></div>
+      ${row('Sunrise convention',convention)}
+      ${row('Vedic date at Praveśa',solarLabel(R.pvDay,pvMs))}
       ${row('Sunrise → sunset', fmtRange(muh.sunrise, muh.sunset))}
       ${row('Day length', `${Math.floor(muh.dayDur)}h ${Math.round((muh.dayDur%1)*60)}m`)}
       ${row('Tithi ends', fmtH(panB.tithiEndH))}
@@ -1141,6 +1204,8 @@ function renderReport(R){
     <div class="rep-block">
       <div class="rep-title">Birth chart basics <span class="dev">जन्मपत्रिका</span></div>
       ${row('Janma nakṣatra', devSpan(`${n0.en} · pāda ${n0.pada}`, n0.dev))}
+      ${row('Vedic date at birth',solarLabel(R.bDay,R.birthMs))}
+      ${row('Moon at birth',moonDetail)}
       ${row('Janma rāśi', devSpan(`${RASHI[R.natalMoonRashi].en} (${RASHI[R.natalMoonRashi].w})`, RASHI[R.natalMoonRashi].dev))}
       ${row('Lagna', devSpan(`${RASHI[ascR].en} (${RASHI[ascR].w}) ${(ascT%30).toFixed(2)}°`, RASHI[ascR].dev))}
       ${row('Sun sign', devSpan(`${RASHI[pv.r0].en} (${RASHI[pv.r0].w}) ${nat.sun.toFixed(2)}°`, RASHI[pv.r0].dev))}
@@ -1155,7 +1220,7 @@ function renderReport(R){
       ${row('Nakṣatra', devSpan(`${n0.en} pāda ${n0.pada}`, n0.dev))}
       ${row('Yoga', devSpan(y0.en, y0.dev))}
       ${row('Karaṇa', devSpan(k0.en, k0.dev))}
-      ${row('Sunrise / sunset', R.birthSun ? fmtRange(R.birthSun.riseH, R.birthSun.setH) : '-')}
+      ${row('Sunrise / sunset', R.birthSun)}
       ${row('Moon mansion', `${n0.glyph} ${(360/27).toFixed(2)}° wide`)}
     </div>
   </div>`;
@@ -1172,7 +1237,7 @@ function renderReport(R){
   text.push(`    Nakshatra : ${n0.en} Pada ${n0.pada}`);
   text.push(`    Yoga      : ${y0.en}`);
   text.push(`    Karana    : ${k0.en}`);
-  if (R.birthSun) text.push(`    Sunrise   : ${fmtH(R.birthSun.riseH)}  Sunset: ${fmtH(R.birthSun.setH)}`);
+  if (R.birthSun) text.push(`    Sunrise   : ${R.birthSun}`);
   text.push(`    ── Panchanga at Pravesha ───────────────────`);
   text.push(`    Tithi     : ${panB.tithi.paksha} Paksha / ${panB.tithi.en} (ends ${fmtH(panB.tithiEndH)})`);
   text.push(`    Vara      : ${panB.vara[0]}`);
@@ -1208,7 +1273,7 @@ function renderReport(R){
       ${row('Durmuhūrtam', mark(muh.dur.map(w=>fmtRange(w[0],w[1])).join('  |  '), muh.inDur, false))}
       ${row('Varjyam', muh.varj.length ? mark(muh.varj.map(w=>fmtRange(w[0],w[1])).join('  |  '), muh.inVarj, false) : '-')}
       ${row('Amṛta kālam', muh.amrit[0]===null ? '-' : mark(fmtRange(muh.amrit[0],muh.amrit[1]), muh.inAmrit, true))}
-      ${row('Chandrabalam', muh.cb.length ? muh.cb.map(c=>`${RASHI[c.rasi].en} upto ${fmtH(c.upto)}`).join('<br>') : 'not favourable today')}
+      ${row('Chandrabalam', muh.cb.length ? muh.cb.map(c=>`${RASHI[c.rasi].en} ${fmtRange(c.from,c.upto)}`).join('<br>') : 'not favourable today')}
     </div>
   </div>`;
 
@@ -1224,7 +1289,7 @@ function renderReport(R){
   text.push(`    Durmuhurtam      : ${muh.dur.map(w=>fmtRange(w[0],w[1])).join(' | ')}`);
   text.push(`    Varjyam          : ${muh.varj.length ? muh.varj.map(w=>fmtRange(w[0],w[1])).join(' | ') : 'None'}`);
   text.push(`    Amrit Kalam      : ${muh.amrit[0]===null?'-':fmtRange(muh.amrit[0],muh.amrit[1])}`);
-  text.push(`    Chandrabalam     : ${muh.cb.map(c=>RASHI[c.rasi].en+' upto '+fmtH(c.upto)).join(' | ') || 'not favourable today'}`);
+  text.push(`    Chandrabalam     : ${muh.cb.map(c=>RASHI[c.rasi].en+' '+fmtRange(c.from,c.upto)).join(' | ') || 'not favourable today'}`);
 
   $('repBody').innerHTML = html;
   lastReport.text = text.join('\n');
@@ -1239,8 +1304,8 @@ function renderReport(R){
     posFn: day => ({ sun: interp(R.suns, day, R.STEP), moon: interp(R.moons, day, R.STEP) }),
     statusFn: (day, info) => {
       const gap = info.gap, ni = info.ni, sun = info.sun;
-      const ds = new Date(R.birthMs + day*86400000).toISOString().slice(0,10);
-      const pretty = `${ds.slice(8,10)} ${MON[+ds.slice(5,7)-1]} ${ds.slice(0,4)}`;
+      const ds = fmtInTz(R.birthMs + day*86400000,btz,false);
+      const pretty = ds.split(',')[0];
       const sid = day > 20 && Math.abs(rev180(info.moon - nat.moon)) < 3;
       const syn = day > 20 && Math.abs(rev180(gap - natalGap)) < 2;
       if (day < 0.4) return `✦ <b>Birth sky</b> · ${pretty} · ${t0.paksha} ${t0.en} · Moon in ${n0.en} · Sun in ${RASHI[pv.r0].en}`;
