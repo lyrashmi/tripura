@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Monier-Williams · Sanskrit-English Dictionary">
 <title>Monier-Williams · Sanskrit-English Dictionary</title>
-<!--# set var="asset_version" value="1.0.2" -->
+<!--# set var="asset_version" value="1.0.3" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -51,6 +51,16 @@
         <input id="searchInput" lang="sa-Latn" spellcheck="false" autocomplete="off"
                placeholder="Search the lexicon - e.g. dharma, kfzRa, योग…">
 
+        <div class="kosha-options">
+            <label class="switch">
+                <input type="checkbox" id="exactMatch">
+                <span class="track"><span class="knob"></span></span>
+                <span class="lbl">Exact match</span>
+            </label>
+            <label hidden><input type="checkbox" id="useSlp"> Read as SLP1 <span id="slpReading"></span></label>
+            <button type="button" class="clear-btn" id="copyLink" disabled>Copy link</button>
+        </div>
+        <input type="text" id="linkFallback" readonly hidden aria-label="Search link to copy">
         <div class="bottom-bar">
             <span class="char-count" id="statusText">Loading lexicon…</span>
             <button class="clear-btn" id="clearBtn">Clear</button>
@@ -89,8 +99,12 @@
 <!--# set var="footer_text" value="tripura.io" -->
 <!--# include virtual="/includes/footer.html" -->
 </main>
+<div id="mwTip" role="tooltip" hidden></div>
 <script>
 <!--# include virtual="/static/transliteration-engine.js" -->
+
+<!--# include virtual="/static/kosha-search.js" -->
+<!--# include virtual="/static/kosha-glossary.js" -->
 
 /* ================= HELPERS ================= */
 
@@ -110,6 +124,7 @@ function collapseSpaces(s) { return String(s).replace(/\s{2,}/g, ' '); }
 /* ================= STATE & ELEMENTS ================= */
 
 var dict = [];
+const exactIndex = new Map();
 var ready = false;
 var matches = [];
 var defMatches = [];
@@ -164,6 +179,10 @@ function startIndex() {
         for (var i = 0; i < dict.length; i++) {
             var e = dict[i];
             var src = stripAccents(e.key1 || e.key2 || '');
+            if (src) {
+                if (!exactIndex.has(src)) exactIndex.set(src,[]);
+                exactIndex.get(src).push(i);
+            }
             try { e._n = norm(slpToIast(src)); }
             catch (inner) { e._n = norm(src); }
 
@@ -175,8 +194,8 @@ function startIndex() {
         }
         ready = true;
         statusText.textContent = dict.length.toLocaleString() + ' entries loaded';
-        renderEmpty();
-        searchInput.focus();
+        runSearch();
+        if (!searchInput.value) searchInput.focus();
     } catch (err) {
         showFatal(err);
     }
@@ -185,15 +204,33 @@ function startIndex() {
 /* ================= SEARCH ================= */
 
 function runSearch() {
+    clearTimeout(debounceTimer);
+    hideMeaning();
+    const raw = searchInput.value.trim();
+    const exact = exactBox.checked;
+    const keys = exact && ready && raw ? exactKeys(raw,exactIndex) : {};
+    const ambiguous = Boolean(keys.primary && keys.alternate);
+    schemeBox.parentElement.hidden = !ambiguous;
+    if (ready && !ambiguous) schemeBox.checked = false;
+    if (ambiguous) document.getElementById('slpReading').textContent = '('+slpToIast(raw)+')';
+    syncSearch();
     if (!ready) return;
     try {
-        var raw = searchInput.value.trim();
+
         shown = 50;
         defMatches = [];
         defPats = [];
 
         if (!raw) { renderEmpty(); updateStatus(0); return; }
 
+        if (exact) {
+            const key = schemeBox.checked ? keys.alternate : keys.primary || keys.alternate;
+            matches = exactIndex.get(key) || [];
+            if (matches.length) renderResults();
+            else renderNoMatch(raw);
+            updateStatus(matches.length);
+            return;
+        }
         // Uses devanagariToIAST() provided by your shared include file!
         var qIast = hasDevanagari(raw) ? devanagariToIAST(raw) : raw;
         var q1 = norm(qIast);
@@ -244,6 +281,7 @@ function scanDefinitions(pats) {
 }
 
 function updateStatus(total) {
+    document.querySelector('#tabFirst .editor-title').textContent = exactBox.checked ? 'Search · Exact headwords' : 'Search · Headwords & Definitions';
     var base = dict.length ? dict.length.toLocaleString() + ' entries' : '';
     if (!searchInput.value.trim()) { statusText.textContent = base + ' · begin typing to search'; return; }
     statusText.textContent = base + (total ? ' · ' + total + ' match' + (total === 1 ? '' : 'es') : ' · no matches');
@@ -259,7 +297,7 @@ function renderEmpty() {
     resultsInner.innerHTML =
         '<div class="state"><div class="gem-big"></div><h2>The lexicon awaits</h2>' +
         '<p>Search headwords in IAST (<em>yoga</em>), in the Cologne SLP1 key (<em>kfzRa</em>) or in Devanāgarī (<em>योग</em>). ' +
-        'When few headwords match, definitions are searched as well.</p>' +
+        (exactBox.checked ? 'Exact match preserves diacritics and searches whole headwords only.</p>' : 'When few headwords match, definitions are searched as well.</p>') +
         '<div class="chips">' + chips + '</div></div>';
 
     var chipEls = resultsInner.querySelectorAll('.chip');
@@ -273,6 +311,11 @@ function renderEmpty() {
 }
 
 function renderNoMatch(q) {
+    if (exactBox.checked) {
+        resultsInner.innerHTML = '<div class="state"><h2>No exact headword found</h2><p>Check vowel lengths and diacritics.</p><button class="chip">Search more broadly</button></div>';
+        resultsInner.querySelector('button').onclick = () => { exactBox.checked=false; runSearch(); };
+        return;
+    }
     resultsInner.innerHTML =
         '<div class="state"><div class="gem-big"></div><h2>No entries found</h2>' +
         '<p>Nothing answers to “' + escapeHtml(q) + '”. Try a shorter stem - for instance <em>dev</em> instead of <em>devatā</em>.</p></div>';
@@ -289,7 +332,7 @@ function renderResults() {
     resultsInner.innerHTML = '';
 
     if (matches.length) {
-        resultsInner.appendChild(sectionLabel('Headword matches · ' + matches.length + (matches.length >= MATCH_CAP ? '+' : '')));
+        resultsInner.appendChild(sectionLabel('Headword matches · ' + matches.length + (!exactBox.checked && matches.length >= MATCH_CAP ? '+' : '')));
         var end = Math.min(shown, matches.length);
         for (var i = 0; i < end; i++) resultsInner.appendChild(buildEntry(matches[i], null));
         if (shown < matches.length) {
@@ -365,6 +408,7 @@ function buildEntry(idx, hlPats) {
             body.insertBefore(mk, body.firstChild);
         }
         if (hlPats && hlPats.length) highlightText(body, hlPats);
+        annotateTerms(body);
     } catch (err) {
         body.textContent = collapseSpaces(String(e.body || '').replace(/<[^>]*>/g, ' '));
     }
@@ -439,8 +483,96 @@ function highlightText(el, pats) {
 /* ================= UI WIRING ================= */
 
 var debounceTimer = null;
+const exactBox = document.getElementById('exactMatch');
+const schemeBox = document.getElementById('useSlp');
+const copyLink = document.getElementById('copyLink');
+const fallback = document.getElementById('linkFallback');
+const tip = document.getElementById('mwTip');
+let activeTerm, hideTimer;
+
+function restoreSearch() {
+    clearTimeout(debounceTimer);
+    const params = new URLSearchParams(location.search);
+    searchInput.value = params.get('q') || '';
+    exactBox.checked = params.get('exact') === '1';
+    schemeBox.checked = exactBox.checked && params.get('scheme') === 'slp1';
+    copyLink.disabled = !searchInput.value.trim();
+    if (ready) runSearch();
+}
+function syncSearch() {
+    fallback.hidden = true;
+    copyLink.disabled = !searchInput.value.trim();
+    const href = searchUrl(location.href,searchInput.value,exactBox.checked,schemeBox.checked);
+    if (href !== location.href) history.replaceState(history.state,'',href);
+}
+window.addEventListener('popstate',restoreSearch);
+exactBox.addEventListener('change',runSearch);
+schemeBox.addEventListener('change',runSearch);
+copyLink.addEventListener('click',async function(){
+    runSearch();
+    const href = location.href;
+    try {
+        await navigator.clipboard.writeText(href);
+        showToast('Search link copied');
+    } catch {
+        fallback.value = href;
+        fallback.hidden = false;
+        fallback.select();
+    }
+});
+
+function annotateTerms(body) {
+    for (const term of body.querySelectorAll('span.ab,span.lex,span.lang,span.ls')) {
+        const meaning = mwMeaning(term.className,term.textContent);
+        if (!meaning) continue;
+        term.dataset.meaning = meaning;
+        term.tabIndex = 0;
+    }
+}
+function hideMeaning() {
+    clearTimeout(hideTimer);
+    if (activeTerm) activeTerm.removeAttribute('aria-describedby');
+    activeTerm = null;
+    tip.hidden = true;
+}
+function showMeaning(term) {
+    hideMeaning();
+    activeTerm = term;
+    tip.textContent = term.dataset.meaning;
+    term.setAttribute('aria-describedby',tip.id);
+    tip.hidden = false;
+    const rect = term.getBoundingClientRect();
+    const left = rect.left + (rect.width-tip.offsetWidth)/2;
+    const top = rect.top-tip.offsetHeight-8;
+    tip.style.left = Math.max(12,Math.min(left,innerWidth-tip.offsetWidth-12))+'px';
+    tip.style.top = Math.max(4,top>4 ? top : Math.min(rect.bottom+8,innerHeight-tip.offsetHeight-4))+'px';
+}
+for (const type of ['pointerover','focusin','click']) {
+    resultsInner.addEventListener(type,event=>{
+        const term = event.target.closest('[data-meaning]');
+        if (term) showMeaning(term);
+    });
+}
+resultsInner.addEventListener('pointerout',event=>{
+    if (event.pointerType==='mouse' && activeTerm && !activeTerm.contains(event.relatedTarget))
+        hideTimer = setTimeout(hideMeaning,150);
+});
+tip.addEventListener('pointerenter',()=>clearTimeout(hideTimer));
+tip.addEventListener('pointerleave',hideMeaning);
+resultsInner.addEventListener('focusout',hideMeaning);
+document.addEventListener('pointerdown',event=>{
+    if (!tip.contains(event.target) && !event.target.closest('[data-meaning]')) hideMeaning();
+});
+document.addEventListener('keydown',event=>{ if(event.key==='Escape') hideMeaning(); });
+window.addEventListener('resize',hideMeaning);
+window.addEventListener('scroll',hideMeaning,true);
+restoreSearch();
+
 searchInput.addEventListener('input', function () {
     clearTimeout(debounceTimer);
+    schemeBox.checked = false;
+    copyLink.disabled = !searchInput.value.trim();
+    fallback.hidden = true;
     debounceTimer = setTimeout(runSearch, 220);
 });
 searchInput.addEventListener('keydown', function (e) {
@@ -457,7 +589,7 @@ clearBtn.addEventListener('click', function () {
 pasteBtn.addEventListener('click', function () {
     if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText()
-            .then(function (text) { searchInput.value = String(text).trim(); runSearch(); })
+            .then(function (text) { schemeBox.checked = false; searchInput.value = String(text).trim(); runSearch(); })
             .catch(function () { showToast('Clipboard access denied'); });
     } else {
         showToast('Clipboard unavailable');

@@ -1925,3 +1925,44 @@ input#searchInput::placeholder {
         padding-left: 10px;
     }
 }
+
+/* Koṣa search and inline dictionary notes */
+.kosha-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-top: 16px;
+}
+.kosha-options .switch input:focus-visible + .track {
+    outline: 2px solid var(--gold-600);
+    outline-offset: 3px;
+}
+.kosha-options .clear-btn, .page-dict .bottom-bar .clear-btn {
+    font-size: 1rem;
+    letter-spacing: normal;
+    text-transform: none;
+    padding: 6px 16px;
+}
+#copyLink { margin-left: auto; }
+#copyLink:disabled { opacity: .5; cursor: default; }
+#linkFallback { margin-top: 10px; }
+.page-dict .bottom-bar { gap: 10px; margin-top: 14px; padding-top: 12px; }
+.entry-body [data-meaning] {
+    cursor: help;
+    text-decoration: underline dotted var(--gold-500);
+    text-underline-offset: .2em;
+}
+#mwTip {
+    position: fixed;
+    z-index: 1000;
+    width: max-content;
+    max-width: min(19rem, calc(100vw - 24px));
+    background: var(--card-bg);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font: 1.05rem/1.35 var(--font-latin);
+}
