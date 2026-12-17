@@ -145,7 +145,7 @@
                 scan.querySelector('.selected')?.classList.remove('selected');
                 scan.querySelectorAll('.beat-detail').forEach(el=>el.replaceChildren());
                 b.classList.add('selected');
-                verse.setSelectionRange(s.start,s.end);
+                // Highlight only the inline excerpt. Selecting the textarea can scroll mobile browsers back to it.
                 add(detail,'strong',text);
                 add(detail,'div',s.reason+'. '+verdict);
                 const source=add(detail,'div','','source-line');
