@@ -14,12 +14,10 @@
 #lookupPopup, #lookupPopup * { box-sizing: border-box; }
 .lookup-term {
     cursor: pointer;
-    text-decoration: underline dotted var(--gold-500);
-    text-underline-offset: .21em;
-    text-decoration-thickness: 1px;
+    border-bottom: 1px dotted var(--gold-500);
 }
 .lookup-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
-    text-decoration-color: var(--gold-700);
+    border-bottom-color: var(--gold-700);
     -webkit-text-fill-color: var(--gold-700);
     background-color: var(--gold-100);
     border-radius: 3px;
