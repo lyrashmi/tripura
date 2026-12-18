@@ -50,3 +50,24 @@ test('every page gets exactly one engine and the same lookup assets',()=>{
             assert.equal(html.split('/static/'+file).length,2,page+' '+file);
     }
 });
+
+test('Original Forms groups both title lines separately from the readings',()=>{
+    const js = read('static/kosha-forms.js');
+    const results = {replaceChildren(){ this.children=[]; }, append(node){ this.children.push(node); }};
+    const ui = {
+        results, source:'वागर्थाविव', paths:[[{form:'vAk'},{kind:'word',form:'arTA'},{kind:'word',form:'Aviva'}]],
+        document:{createElement:tag=>({tag,children:[],append(node){this.children.push(node);}})},
+        showPath:parent=>parent.append({tag:'article'})
+    };
+    vm.runInNewContext(read('static/transliteration-engine.js')+
+        js.slice(js.indexOf('    function add('),js.indexOf('    function link('))+
+        js.slice(js.indexOf('    const display ='),js.indexOf('\n',js.indexOf('    const display =')))+
+        js.slice(js.indexOf('    function split('),js.indexOf('    function lazy('))+
+        js.slice(js.indexOf('    function render('),js.indexOf("    document.addEventListener('lexiconready'"))+
+        '\nrender();',ui);
+    const [heading,reading] = results.children;
+    assert.equal(heading.tag,'hgroup');
+    assert.deepEqual(heading.children.map(n=>n.textContent),['वागर्थाविव','vāk + arthā · āviva']);
+    assert.equal(reading.tag,'article');
+    assert.match(read('static/sanskrit-lookup.css'),/:is\([^)]*\bhgroup\b[^)]*\) \.lookup-term\s*\{\s*border-bottom: none/);
+});

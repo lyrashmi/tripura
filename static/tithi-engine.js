@@ -1258,7 +1258,7 @@ function renderReport(R){
 
   html += `<div class="rep">
     <div class="rep-block">
-      <div class="rep-title">Places</div>
+      <div data-heading class="rep-title">Places</div>
       ${row('Birthplace', `${escapeText(B.src.replace(/^birth:\s*/,''))}<small>${B.lat.toFixed(4)}, ${B.lon.toFixed(4)} · ${btz}</small>`)}
       ${row('Residence', sameLoc ? `same as birth<small>${btz}</small>` : `${escapeText(C.src.replace(/^current:\s*/,''))}<small>${C.lat.toFixed(4)}, ${C.lon.toFixed(4)} · ${ctz}</small>`)}
       ${row('Praveśa · birthplace', pvStr)}
@@ -1267,7 +1267,7 @@ function renderReport(R){
       ${row('Weekday of praveśa', devSpan(panB.vara[0], panB.vara[1]))}
     </div>
     <div class="rep-block">
-      <div class="rep-title">Solar day &amp; longitudes</div>
+      <div data-heading class="rep-title">Solar day &amp; longitudes</div>
       ${!sameLoc ? row('Solar day &amp; Muhūrta', 'Birthplace · ' + btz) : ''}
       ${row('Sunrise convention',convention)}
       ${row('Vedic date at Praveśa',solarLabel(R.pvDay,pvMs))}
@@ -1289,7 +1289,7 @@ function renderReport(R){
 
   html += `<div class="rep">
     <div class="rep-block">
-      <div class="rep-title">Birth chart basics</div>
+      <div data-heading class="rep-title">Birth chart basics</div>
       ${row('Janma nakṣatra', devSpan(`${n0.en} · pāda ${n0.pada}`, n0.dev))}
       ${row('Vedic date at birth',solarLabel(R.bDay,R.birthMs))}
       ${row('Moon at birth',moonDetail)}
@@ -1301,7 +1301,7 @@ function renderReport(R){
       ${row('Ayanāṃśa', `Lahiri ${nat.ayan.toFixed(4)}°`)}
     </div>
     <div class="rep-block">
-      <div class="rep-title">Pañcāṅga at birth</div>
+      <div data-heading class="rep-title">Pañcāṅga at birth</div>
       ${row('Tithi', devSpan(`${t0.paksha} ${t0.en} (${(t0.frac*100).toFixed(0)}% elapsed)`, `${t0.pakDev} ${t0.dev}`))}
       ${row('Vāra', devSpan(panBirth.vara[0], panBirth.vara[1]))}
       ${row('Nakṣatra', devSpan(`${n0.en} pāda ${n0.pada}`, n0.dev))}
@@ -1336,7 +1336,7 @@ function renderReport(R){
 
   html += `<div class="rep">
     <div class="rep-block">
-      <div class="rep-title">Pañcāṅga at Praveśa</div>
+      <div data-heading class="rep-title">Pañcāṅga at Praveśa</div>
       ${row('Tithi', devSpan(`${panB.tithi.paksha} ${panB.tithi.en}`, `${panB.tithi.pakDev} ${panB.tithi.dev}`) + upto(panB.tithiEndH))}
       ${row('Vāra', devSpan(panB.vara[0], panB.vara[1]))}
       ${row('Nakṣatra', devSpan(`${panB.nak.en} · pāda ${panB.nak.pada}`, panB.nak.dev) + upto(panB.nakEndH))}
@@ -1348,7 +1348,7 @@ function renderReport(R){
           : `<span class="good">No</span><small>Moon in ${RASHI[muh.moonRasi].en}<span class="dev">${RASHI[muh.moonRasi].dev}</span></small>`)}
     </div>
     <div class="rep-block">
-      <div class="rep-title">Muhūrta &amp; auspiciousness</div>
+      <div data-heading class="rep-title">Muhūrta &amp; auspiciousness</div>
       ${row('Verdict', verdict(muh))}
       ${row('Rāhu kālam', mark(fmtRange(muh.rahu[0],muh.rahu[1]), muh.inRahu, false))}
       ${row('Gulika kālam', mark(fmtRange(muh.gulika[0],muh.gulika[1]), muh.inGulika, false))}

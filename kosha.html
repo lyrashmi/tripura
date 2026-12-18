@@ -119,7 +119,7 @@
 <div id="tabSecond" class="hidden">
     <div class="panel pad" style="animation:rise .6s ease .06s both;">
         <!-- Added id="foldHead" and flex styling for the arrow -->
-        <div class="sec-head" id="foldHead" style="display: flex; align-items: center; cursor: pointer;">
+        <div class="sec-head" data-heading id="foldHead" style="display: flex; align-items: center; cursor: pointer;">
             <span class="num">I</span>
             <span class="sec-title">Māheśvara Sūtras</span>
             <span class="sec-dev">माहेश्वरसूत्राणि</span>
@@ -367,6 +367,7 @@ function renderNoMatch(q) {
 function sectionLabel(text) {
     var d = document.createElement('div');
     d.className = 'section-label';
+    d.setAttribute('data-heading', '');
     d.textContent = text;
     return d;
 }
@@ -403,6 +404,7 @@ function buildEntry(idx, hlPats) {
 
     var head = document.createElement('div');
     head.className = 'entry-head';
+    head.setAttribute('data-heading', '');
 
     // 1. Get the clean IAST text
     var hwIastText = cleanKey(e.key2 || e.key1);
@@ -671,6 +673,6 @@ function showToast(msg) {
 <!-- Generic UI Logic (Tabs, Folds) -->
 <script src="/static/ui-logic.js"></script>
 
-<script src="/static/kosha-forms.js?v=2"></script>
+<script src="/static/kosha-forms.js?v=3"></script>
 </body>
 </html>

@@ -42,7 +42,7 @@
   <!-- ══════════ CALCULATOR ══════════ -->
   <div id="tabFirst">
     <div class="panel pad" style="animation:rise .6s ease .06s both;">
-      <div class="sec-head">
+      <div class="sec-head" data-heading>
         <span class="num">I</span>
         <span class="sec-title">Birth details</span>
         <span class="sec-rule"></span>
@@ -77,7 +77,7 @@
         Counts sunrise and sunset when the Sun’s centre crosses the horizon, ignoring how air bends light.
       </div>
 
-      <div class="subhead">Current residence</div>
+      <div class="subhead" data-heading>Current residence</div>
       <label class="switch">
         <input type="checkbox" id="fUseCurr">
         <span class="track"><span class="knob"></span></span>
@@ -139,7 +139,7 @@
       </div>
 
       <div class="panel pad" style="animation:rise .5s ease .06s both;">
-        <div class="sec-head">
+        <div class="sec-head" data-heading>
           <span class="num">II</span>
           <span class="sec-title">The birth sky</span>
           <span class="sec-rule"></span>
@@ -166,7 +166,7 @@
   <!-- ══════════ LEARN ══════════ -->
   <div id="tabSecond" class="hidden">
     <div class="panel pad" style="animation:rise .6s ease .06s both;">
-      <div class="sec-head">
+      <div class="sec-head" data-heading>
         <span class="num">✦</span>
         <span class="sec-title">The sky behind the Pañcāṅga</span>
         <span class="sec-rule"></span>
@@ -200,7 +200,7 @@
 
     <div class="panel pad-sm" style="animation:rise .6s ease .1s both;">
       <div class="fold-head" id="foldHead">
-        <span class="fold-title">
+        <span class="fold-title" data-heading>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           Understanding your Pañcāṅga
         </span>
@@ -209,24 +209,24 @@
       <div class="fold-body open" id="foldBody">
 
         <div class="learn-sec">
-          <div class="learn-title">Rāśi · zodiac sign <span class="dev">राशि</span></div>
+          <div class="learn-title" data-heading>Rāśi · zodiac sign <span class="dev">राशि</span></div>
           <p>Divide the 360° circle into <strong>12 equal signs</strong>. Each covers 30°. For example, the third sign, Mithuna, starts at 60° and ends at 90°. If the Sun is at 75°, your report shows the Sun in Mithuna.</p>
         </div>
 
         <div class="learn-sec">
-          <div class="learn-title">Nakṣatra · lunar mansion <span class="dev">नक्षत्र</span></div>
+          <div class="learn-title" data-heading>Nakṣatra · lunar mansion <span class="dev">नक्षत्र</span></div>
           <p>Divide the same circle into <strong>27 equal sections</strong>. Each is a nakṣatra, also called a lunar mansion. The Moon spends about a day in each one. The section it occupied when you were born is your <em>janma nakṣatra</em>.</p>
           <p>Each nakṣatra has four quarters called <em>pādas</em>. If your report says “Rohiṇī · pāda 2”, the Moon was in the second quarter of Rohiṇī.</p>
         </div>
 
         <div class="learn-sec">
-          <div class="learn-title">Tithi · lunar day <span class="dev">तिथि</span></div>
+          <div class="learn-title" data-heading>Tithi · lunar day <span class="dev">तिथि</span></div>
           <p>At new moon, the angle starts at 0°. By full moon it reaches 180°, halfway through the cycle. The first 15 tithis form <em>Shukla Paksha</em>, when the lit part of the Moon grows. The next 15 form <em>Krishna Paksha</em>, when it shrinks.</p>
           <p>A tithi can begin at any time of day. The Moon’s speed varies, so gaining 12° on the Sun can take more or less than 24 hours.</p>
         </div>
 
         <div class="learn-sec">
-          <div class="learn-title">Pañcāṅga · the five parts <span class="dev">पञ्चाङ्ग</span></div>
+          <div class="learn-title" data-heading>Pañcāṅga · the five parts <span class="dev">पञ्चाङ्ग</span></div>
           <p>Your report shows these five readings twice, once at birth and once at Tithi Praveśa.</p>
           <ul class="refs">
             <li><strong>Tithi</strong> is the lunar day, based on the angle from the Sun to the Moon.</li>
@@ -238,14 +238,14 @@
         </div>
 
         <div class="learn-sec">
-          <div class="learn-title">Tithi Praveśa · lunar birthday <span class="dev">तिथिप्रवेश</span></div>
+          <div class="learn-title" data-heading>Tithi Praveśa · lunar birthday <span class="dev">तिथिप्रवेश</span></div>
           <p>Your birth tithi returns about every 29.5 days. For your lunar birthday, that tithi must begin <strong>while the Sun is back in the sign it occupied at your birth</strong>.</p>
           <p>For example, if you were born on Shukla Tṛtīyā with the Sun in Mithuna, the calculator looks for the start of Shukla Tṛtīyā while the Sun is in Mithuna. The Moon may be in a different nakṣatra.</p>
           <p>If several dates match, the calculator picks the one closest to the Sun’s return to its exact birth position in the target year. That date can fall in a neighbouring year. Sometimes there is no match.</p>
         </div>
 
         <div class="learn-sec">
-          <div class="learn-title">References &amp; further reading</div>
+          <div class="learn-title" data-heading>References &amp; further reading</div>
           <ul class="refs">
             <li>Jean Meeus, <em>Astronomical Algorithms</em> (Willmann-Bell) - the classic reference for Sun/Moon position mathematics.</li>
             <li>Paul Schlyter, <em>How to compute planetary positions</em> - the solar model used here.</li>

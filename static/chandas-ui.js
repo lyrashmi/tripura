@@ -16,8 +16,9 @@
         return el;
     }
     function heading(parent,m){
-        add(parent,'div',m.dev,'ch-dev').lang='sa';
-        add(parent,'h2',m.name);
+        const group=add(parent,'hgroup','');
+        add(group,'p',m.dev,'ch-dev').lang='sa';
+        add(group,'h2',m.name);
     }
     let returnY=0,returnFocus;
     $('tabBtnSecond').addEventListener('click',()=>{

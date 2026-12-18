@@ -95,12 +95,11 @@
         box.addEventListener('toggle',()=>render(add(box,'div')),{once:true});
     }
     function showPath(parent,path) {
-        if (parent===results) add(parent,'h2',split(path));
         let inCompound = false;
         for (const [i,part] of path.entries()) {
             const block = add(parent,'article','','reading');
             if (part.kind==='unknown') {
-                add(block,'strong',source.slice(part.start,part.end));
+                add(block,'strong',source.slice(part.start,part.end)).setAttribute('data-heading','');
                 add(block,'p','No analysis found. Check the spelling or try inserting spaces.','note');
                 link(block,part.form,'Search the dictionary');
                 continue;
@@ -117,7 +116,7 @@
                 }
             }
             inCompound = part.kind!=='word';
-            add(block,'strong',both(display(part)));
+            add(block,'strong',both(display(part))).setAttribute('data-heading','');
             if (part.rule) {
                 const {left,right,a,b} = part.rule;
                 add(block,'p','Sandhi · '+slpToIast(left.replace(/[sr]$/,'H'))+' + '+slpToIast(right)+' → '+slpToIast(a)+(b ? ' '+slpToIast(b) : ''),'note');
@@ -132,7 +131,9 @@
         results.replaceChildren();
         results.hidden = !paths?.length;
         if (results.hidden) return;
-        add(results,'p',source,'source');
+        const heading = add(results,'hgroup');
+        add(heading,'p',source,'source');
+        add(heading,'h2',split(paths[0]));
         showPath(results,paths[0]);
         for (const path of paths.slice(1)) lazy(results,'Alternative · '+split(path),'alt',node=>showPath(node,path));
     }
