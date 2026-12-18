@@ -18,7 +18,8 @@
 }
 /* Keep heading lookups available without underlining the title. */
 :is(h1, h2, h3, h4, h5, h6, [role="heading"], .dev-title, .subtitle,
-    .sec-title, .editor-title, .ref-title, .learn-title, .rep-title, .subhead) .lookup-term {
+    .sec-title, .sec-dev, .editor-title, .ref-title, .ref-section-title, .learn-title,
+    .rep-title, .subhead, .ch-dev, .hw, .hw-dev) .lookup-term {
     border-bottom: none;
 }
 .lookup-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
