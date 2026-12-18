@@ -415,6 +415,8 @@ function buildEntry(idx, hlPats) {
 
     art.appendChild(head);
     art.appendChild(body);
+    // Normalize punctuation only after transliteration and highlighting.
+    walkTextNodes(art, text => text.replace(/\u2014/g, '-'));
     return art;
 }
 

@@ -32,8 +32,9 @@ for (const [key1, entries] of Object.entries(grouped)) {
   const deva = Sanscript.t(key1, 'hk', 'devanagari');
 
   // Combine all homonyms for SEO text
-  const combinedText = entries.map(e => stripHtml(e.body)).join(' | ').slice(0, 800);
-  const firstBody = entries.map(e => e.body).join('<hr>');
+  const bodies = entries.map(e => e.body.replace(/\u2014/g, '-'));
+  const combinedText = bodies.map(stripHtml).join(' | ').slice(0, 800);
+  const firstBody = bodies.join('<hr>');
 
   const html = `<!doctype html>
 <html lang="en">
