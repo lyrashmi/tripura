@@ -179,7 +179,7 @@ test('coordinates wait for the latest timezone and respect overrides and reset',
   assert.equal(await loc.resolve('birth'),null);
 });
 
-test('both wheels use local Noto artwork for every ring and moving label',()=>{
+test('both wheels keep Noto icons on the rings and centre the moving name without an icon',()=>{
   const signs=Array.from('♈♉♊♋♌♍♎♏♐♑♒♓');
   const mansions=Array.from('🐎🔻🔪🛞🦌💧🏹🌸🐍👑🛏🛏✋💎🌿⛩🪷🧿🌱🌊🐘👂🥁⭕⚔🐉🐟');
   const url=ch=>'/static/img/wheel-emojis/emoji_u'+ch.codePointAt(0).toString(16)+'.svg';
@@ -193,7 +193,7 @@ test('both wheels use local Noto artwork for every ring and moving label',()=>{
 
   const images=[], labels=[];
   function element(tag){
-    const node={appendChild(){},addEventListener(){},getComputedTextLength(){return 20;},
+    const node={appendChild(){},addEventListener(){},
       setAttribute(k,v){this[k]=v;}, setAttributeNS(_,k,v){this[k]=v;}};
     if(tag==='image') images.push(node);
     if(tag==='text') labels.push(node);
@@ -207,12 +207,17 @@ test('both wheels use local Noto artwork for every ring and moving label',()=>{
     const wheel=makeSky({querySelector:element},{
       natal,posFn:i=>({sun:0,moon:(i+0.5)*360/27}),statusFn:()=>''
     });
-    assert.equal(images.length,40);
-    assert.deepEqual(images.slice(0,39).map(img=>img.href),paths);
-    for(const [i,ch] of mansions.entries()){
+    assert.deepEqual(images.map(img=>img.href),paths);
+    assert.deepEqual(images.map(img=>img['xlink:href']),paths);
+    for(const i of mansions.keys()){
       wheel.render(i);
-      assert.equal(images[39].href,url(ch));
-      assert.equal(images[39]['xlink:href'],url(ch));
+      assert.equal(images.length,39);
+      const name=images[12+i]['aria-label'];
+      const moving=labels.find(label=>label.textContent===name);
+      assert.equal(moving['text-anchor'],'middle');
+      const angle=(i+0.5)*2*Math.PI/27;
+      near(moving.x,110-60*Math.cos(angle),1e-6);
+      near(moving.y,109.5-60*Math.sin(angle),1e-6);
       for(const label of labels) assert.doesNotMatch(label.textContent,/\p{Extended_Pictographic}/u);
     }
   }

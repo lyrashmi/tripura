@@ -869,19 +869,15 @@ function makeSky(container, opts){
   // Its centre is 352 units above the baseline in a 1024-unit em.
   const iconSize = em => 1.2 * em;
   const iconTop = em => -(352 / 1024 + 0.6) * em;
-  function setIcon(image, code){
-    const url = wheelIconUrl(code);
-    image.setAttribute('href', url);
-    image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
-  }
-  function icon(x, baseline, em, code, name, parent){
+  function icon(x, baseline, em, code, name){
     const size = iconSize(em);
     const image = el('image', {
       x:x-size/2, y:baseline+iconTop(em), width:size, height:size,
       preserveAspectRatio:'xMidYMid meet', 'aria-label':name
-    }, parent);
-    setIcon(image, code);
-    return image;
+    });
+    const url = wheelIconUrl(code);
+    image.setAttribute('href', url);
+    image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
   }
   const pt = (lon,r) => { const a=(180-lon)*D2R; return [CX+r*Math.cos(a), CY-r*Math.sin(a)]; };
   function band(L0,W,r1,r2){
@@ -926,17 +922,7 @@ function makeSky(container, opts){
   }
 
   const nakBand = el('path',{fill:'rgba(212,175,55,.18)',stroke:'#c9971f','stroke-width':.6});
-  const nakGroup = el('g',{});
-  const labelSize = 4.6;
-  const labelGap = 1.2;
-  const nakIcon = icon(0,0,labelSize,NAK[0][2],NAK[0][0],nakGroup);
-  const nakLbl = txt((iconSize(labelSize)+labelGap)/2,0,'',labelSize,'#8a6512','middle',nakGroup);
-  function alignLabel(){
-    // Measure again when the hidden Learn tab opens or its font loads.
-    const width = nakLbl.getComputedTextLength();
-    nakIcon.setAttribute('x',-iconSize(labelSize)-(width+labelGap)/2);
-  }
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(alignLabel).observe(nakLbl);
+  const nakLbl = txt(0,0,'',4.6,'#8a6512');
   let currentNak = -1;
   const wedge   = el('path',{fill:'rgba(180,86,47,.13)',stroke:'#b4562f','stroke-width':1.1});
   const degLbl  = txt(CX,CY-8,'',7.4,'#b4562f');
@@ -972,11 +958,9 @@ function makeSky(container, opts){
       currentNak = ni;
       nakBand.setAttribute('d',band(ni*W,W,68,80));
       const nl=pt(ni*W+W/2,60);
-      nakGroup.setAttribute('transform',`translate(${nl[0]},${nl[1]+1.5})`);
-      setIcon(nakIcon,NAK[ni][2]);
-      nakIcon.setAttribute('aria-label',NAK[ni][0]);
+      nakLbl.setAttribute('x',nl[0]);
+      nakLbl.setAttribute('y',nl[1]+1.5);
       nakLbl.textContent = NAK[ni][0];
-      alignLabel();
     }
     const wa=pt(sun,26), wb=pt(moon,26);
     wedge.setAttribute('d',`M ${CX} ${CY} L ${wa[0]} ${wa[1]} A 26 26 0 ${gap>180?1:0} 0 ${wb[0]} ${wb[1]} Z`);
