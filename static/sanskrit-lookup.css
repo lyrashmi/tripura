@@ -1,0 +1,77 @@
+/* Standalone word pages keep their own typography and layout. */
+:root {
+    --gold-100: #faf5eb;
+    --gold-500: #bc8e2f;
+    --gold-700: #794309;
+    --card-bg: #fffdf8;
+    --ink: #342920;
+    --line-soft: #eadfc9;
+    --line-strong: #dfc991;
+    --shadow-card: 0 6px 24px #34292021;
+    --font-latin: Georgia, serif;
+    --font-dev: 'Noto Serif Devanagari', serif;
+}
+#lookupPopup, #lookupPopup * { box-sizing: border-box; }
+.lookup-term {
+    cursor: pointer;
+    text-decoration: underline dotted var(--gold-500);
+    text-underline-offset: .21em;
+    text-decoration-thickness: 1px;
+}
+.lookup-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    text-decoration-color: var(--gold-700);
+    -webkit-text-fill-color: var(--gold-700);
+    background-color: var(--gold-100);
+    border-radius: 3px;
+}
+#lookupPopup {
+    position: fixed;
+    z-index: 1001;
+    width: max-content;
+    min-width: min(12rem, calc(100vw - 24px));
+    max-width: min(19rem, calc(100vw - 24px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    padding: 5px;
+    background: var(--card-bg);
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line-strong);
+    border-radius: 13px;
+    color: var(--ink);
+    font: 1.04rem/1.35 var(--font-latin);
+}
+#lookupPopup .lookup-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    border-bottom: 1px solid var(--line-soft);
+    padding: 5px 10px 8px;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+#lookupPopup [lang="sa"] {
+    font: 1.26rem/1.6 var(--font-dev);
+    color: var(--gold-700);
+}
+#lookupPopup [lang="sa-Latn"] { font-style: italic; }
+#lookupPopup :is(a,button) {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    background: transparent;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+#lookupPopup :is(a,button):is(:hover,:focus-visible) {
+    background: var(--gold-100);
+    color: var(--gold-700);
+}
+@media (pointer: coarse) {
+    #lookupPopup :is(a,button) { min-height: 44px; }
+}

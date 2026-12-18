@@ -1,0 +1,57 @@
+.page-dict .tabbar { flex-wrap: wrap; }
+.forms-scheme, .forms-status, .forms-credit, .forms-guide, .forms-note {
+    color: var(--ink-soft);
+    line-height: 1.65;
+}
+.forms-scheme { white-space: nowrap; cursor: pointer; font-size: .95rem; }
+.forms-scheme input { accent-color: var(--gold-700); }
+#formsInput {
+    min-height: 100px;
+    font: 1.28rem/1.8 var(--font-text);
+    background: var(--input-bg);
+    margin-top: 12px;
+    padding: 14px 18px;
+}
+#formsExamples { justify-content: flex-start; margin-top: 16px; }
+#formsExamples .chip {
+    font: .94rem/1.5 var(--font-dev);
+    padding: 5px 13px;
+}
+@media (pointer: coarse) {
+    #formsExamples .chip { min-height: 40px; }
+}
+#formsForm .bottom-bar { justify-content: flex-start; }
+#analyseBtn { padding: 10px 24px; font-size: .94rem; }
+.forms-status { font-size: .95rem; margin-top: 10px; }
+.forms-status:empty { display: none; }
+.forms-credit { margin: 20px auto; font-size: .9rem; text-align: center; }
+#formsPane a, #formsPane summary { color: var(--gold-700); }
+#formsPane a { text-underline-offset: 3px; }
+#formsPane summary { cursor: pointer; font-weight: 600; }
+.forms-guide p { margin-top: 12px; }
+#formsResults { font-family: var(--font-text); overflow-wrap: anywhere; }
+#formsResults h2 { font-size: 1.55rem; font-weight: 500; color: var(--gold-700); }
+#formsResults .forms-source { white-space: pre-wrap; max-height: 8em; overflow-y: auto; line-height: 1.7; }
+#formsResults .forms-reading { border-top: 1px solid var(--line-soft); padding: 12px 0; }
+#formsResults .forms-reading summary { font-size: 1.18rem; line-height: 1.75; }
+#formsResults .forms-note { font-size: .96rem; margin: 6px 0; }
+#formsResults .forms-lemma { margin-top: 10px; font-size: 1.12rem; }
+#formsResults .forms-sense { font-style: italic; color: var(--ink-soft); margin: 4px 0; }
+#formsResults .forms-grammar { line-height: 1.6; margin-bottom: 6px; }
+#formsResults .forms-alt { border-top: 1px solid var(--line); padding: 12px 0; }
+#formsResults .forms-alt > summary { line-height: 1.6; }
+#formsResults .forms-alt > div { margin: 10px 0 0 12px; }
+#formsResults .forms-link { font-size: .95rem; margin-right: 12px; }
+#formsResults .forms-more { margin: 8px 0; }
+@media (max-width: 700px) {
+    .page-dict .tabbar { gap: 6px; }
+    .page-dict .tab { font-size: .76rem; letter-spacing: .05em; padding: 10px 9px; }
+    .page-dict .tab svg { display: none; }
+    #formsForm .editor-header { gap: 10px; flex-wrap: wrap; }
+    #formsResults { padding: 18px; }
+}
+
+/* Allow long Sanskrit compounds and their dictionary controls to wrap. */
+.page-dict .entry-head { flex-wrap: wrap; }
+.page-dict .entry { overflow-wrap: anywhere; }
+.page-dict .entry-body .lookup-term { font: inherit; color: inherit; }

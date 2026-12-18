@@ -5,8 +5,19 @@ on:
     branches:
       - main
 
+  workflow_dispatch:
+    inputs:
+      publish_lookup:
+        description: Add Sanskrit lookup to the verified live word pages
+        required: true
+        type: boolean
+        default: false
+
+concurrency: tripura-vps
+
 jobs:
   deploy:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to Netcup VPS
@@ -32,3 +43,22 @@ jobs:
             chmod -R 755 /var/www/tripura
             
             echo "✅ Deployment actually finished successfully!"
+
+  word-lookup:
+    if: github.ref == 'refs/heads/main' && inputs.publish_lookup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stage and verify word pages before publishing with rollback
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 30m
+          script: |
+            set -eu
+            cd /var/www/tripura
+            test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+            umask 022
+            python3 enrichment/release.py lookup

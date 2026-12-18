@@ -1,3 +1,4 @@
+const lookup = require('node:fs').readFileSync(__dirname+'/lookup.html','utf8');
 const {convert,render} = require('../word-transliteration');
 const names = {
   ap90:'Apte · Practical Sanskrit-English Dictionary (1890)',
@@ -37,7 +38,7 @@ function shell(title,url,description,body,data='') {
 <meta name="description" content="${esc(description.slice(0,170))}">
 <link rel="canonical" href="${url}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>body{margin:0 auto 2rem;padding:0 1rem;max-width:48rem;font:1.13rem/1.65 Georgia,serif;color:#342920;overflow-wrap:anywhere}a,summary{color:#883c25}summary{cursor:pointer}article,footer,details{border-top:1px solid #ded5c9;padding:.65rem 0}article:target{border-top:3px solid #883c25}h1,h2,h3{line-height:1.35}h2{font-size:1.2rem}small,footer,code{font-size:.88rem;color:#695c50}aside{background:#faf5eb;padding:.1rem 1rem;margin:1rem 0}nav{margin:1rem 0}
+${lookup}<style>body{margin:0 auto 2rem;padding:0 1rem;max-width:48rem;font:1.13rem/1.65 Georgia,serif;color:#342920;overflow-wrap:anywhere}a,summary{color:#883c25}summary{cursor:pointer}article,footer,details{border-top:1px solid #ded5c9;padding:.65rem 0}article:target{border-top:3px solid #883c25}h1,h2,h3{line-height:1.35}h2{font-size:1.2rem}small,footer,code{font-size:.88rem;color:#695c50}aside{background:#faf5eb;padding:.1rem 1rem;margin:1rem 0}nav{margin:1rem 0}
 .tripura{position:sticky;top:0;z-index:1;background:#fbf7ee;border-bottom:1px solid #dfc991;margin:0 -1rem 1rem;padding:.7rem 1rem;display:flex;align-items:center;gap:1rem}
 .tripura a{color:#704c09;text-decoration:none}
 .tripura .brand{font:600 1.55rem/1.1 'EB Garamond',Georgia,serif;letter-spacing:.01em}

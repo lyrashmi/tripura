@@ -35,3 +35,13 @@ test('word and listing pages offer both tools before content and retain the foot
   assert.match(header,/<a href="\/">Explore all tools →<\/a>/);
   assert.match(content,/<\/main><p><a href="\/kosha">Search Tripura Koṣa<\/a>/);
 });
+
+test('standalone word pages include lookup assets in order and retain machine-readable terms',()=>{
+  const {shell}=require('../enrichment/page');
+  const html=shell('yoga','https://tripura.io/word/yoga/','yoga','<article id="term-yoga"><h1>yoga · योग <code>yoga</code></h1></article>',{name:'yoga'});
+  const assets=Array.from(html.matchAll(/(?:src|href)="\/static\/([^?"]+)\?v=\d+"/g),m=>m[1]);
+  assert.deepEqual(assets,['sanskrit-lookup.css','transliteration-engine.js','vedic-accents.js','sanskrit-lookup.js']);
+  for (const asset of assets) assert.ok(require('node:fs').existsSync(__dirname+'/../static/'+asset));
+  assert.equal((html.match(/<script defer/g)||[]).length,3);
+  assert.equal(JSON.parse(html.split('ld+json">')[1].split('</script>')[0]).name,'yoga');
+});

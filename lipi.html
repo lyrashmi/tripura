@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Devanāgarī ↔ IAST - Sanskrit Transliteration Tool">
 <title>Devanāgarī ↔ IAST - Sanskrit Transliteration Tool</title>
-<!--# set var="asset_version" value="1.0.2" -->
+<!--# set var="asset_version" value="1.0.4" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -37,6 +37,27 @@
             <span class="direction-label" id="labelTo">IAST</span>
         </div>
 
+        <details class="vedic-panel" id="vedicPanel">
+            <summary>Vedic accents <span id="vedicBadge"></span></summary>
+            <div class="vedic-modes" role="group" aria-label="Transliteration mode">
+                <label><input type="radio" name="mode" value="standard" checked> Standard</label>
+                <label><input type="radio" name="mode" value="scholarly"> Scholarly</label>
+                <label><input type="radio" name="mode" value="orthographic"> Orthographic</label>
+            </div>
+            <p id="vedicHint"></p>
+            <div class="vedic-tools" id="vedicTools" hidden>
+                <button type="button" id="accentOne"></button>
+                <button type="button" id="accentTwo"></button>
+                <button type="button" id="removeAccent" aria-label="Remove accent" title="Remove accent">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/>
+                        <path d="m12 9 6 6m0-6-6 6"/>
+                    </svg>
+                    <span>Remove accent</span>
+                </button>
+            </div>
+        </details>
+
         <div class="editor-grid">
             <div class="editor-col">
                 <div class="editor-header">
@@ -66,6 +87,7 @@
             </div>
         </div>
 
+        <p id="vedicNotice" role="status" hidden></p>
         <div class="bottom-bar">
             <span class="char-count" id="charCount">0 characters</span>
             <button class="clear-btn" id="clearBtn">Clear</button>
@@ -73,7 +95,7 @@
     </div>
 
     <div class="panel ref-panel">
-        <div class="ref-header" id="refToggle">
+        <button type="button" class="ref-header" id="refToggle" aria-expanded="false" aria-controls="refContent">
             <span class="ref-title">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
@@ -81,8 +103,8 @@
                 </svg>
                 Reference Chart
             </span>
-            <span class="ref-arrow" id="refArrow">▼</span>
-        </div>
+            <span class="ref-arrow" id="refArrow" aria-hidden="true">▼</span>
+        </button>
         <div class="ref-content" id="refContent">
             <div class="ref-section">
                 <div class="ref-section-title">Vowels · Svara</div>
@@ -95,6 +117,33 @@
             <div class="ref-section">
                 <div class="ref-section-title">Special Signs</div>
                 <div class="ref-grid" id="specialGrid"></div>
+            </div>
+            <div class="ref-section vedic-guide">
+                <h2 class="ref-section-title">Vedic accents · Svara</h2>
+                <p>In the Śākala Ṛgveda, the high syllable (<em>udātta</em>) usually has no written mark.
+                In <span lang="sa">अ॒ग्निमी॑ळे</span>, the low stroke under the first vowel and the upper stroke
+                on the long ī help you find the high <strong>í</strong> between them.</p>
+                <dl>
+                    <dt><span lang="sa">अ॒</span> Anudātta · U+0952</dt>
+                    <dd>The lower stroke marks low pitch. Orthographic writes a̱ (U+0331).</dd>
+                    <dt><span lang="sa">अ॑</span> Svarita · U+0951</dt>
+                    <dd>The upper stroke marks a falling pitch in this tradition. Orthographic writes a̍ (U+030D).
+                    Unicode calls this sign “udatta”. Its role depends on the tradition.</dd>
+                    <dt>á Udātta · U+0301</dt>
+                    <dd>Scholarly marks the high vowel with an acute. A predictable fall just after it
+                    (dependent svarita) and the following level syllables (pracaya) stay unmarked.</dd>
+                    <dt>à Independent svarita · U+0300</dt>
+                    <dd>A fall that stands on its own takes a grave. Before another accent you may see
+                    <span lang="sa">१॒॑</span> after a short vowel or <span lang="sa">३॒॑</span> after a long one.
+                    These figures indicate a quiver in pitch (kampa).</dd>
+                </dl>
+                <p>Try a passage below. Each button loads the Devanāgarī into the editor and replaces the current input.</p>
+                <div id="vedicExamples"></div>
+                <p>Scholarly uses ḷ for <span lang="sa">ळ</span> and l̥ for vocalic <span lang="sa">ऌ</span>.
+                Orthographic uses ḻ and ḷ respectively. Keep any <code>\u{…}</code> escapes when copying.
+                They preserve rare signs or spellings that would otherwise read alike.</p>
+                <p>Sources · <a href="https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_Rgveda-edAufrecht.htm">Aufrecht’s Ṛgveda</a>
+                · <a href="https://pure.mpg.de/rest/items/item_406956_5/component/file_406955/content#page=87">Macdonell’s Vedic Grammar</a></p>
             </div>
         </div>
     </div>
@@ -109,7 +158,6 @@
 
 <script>
 
-    <!--# include virtual="/static/transliteration-engine.js" -->
 
 /* ================= UI LOGIC ================= */
 
@@ -141,10 +189,44 @@ function applyFonts() {
     }
 }
 
+const vedicPanel = document.getElementById('vedicPanel');
+const vedicNotice = document.getElementById('vedicNotice');
+const accentOne = document.getElementById('accentOne');
+const accentTwo = document.getElementById('accentTwo');
+const mode = () => vedicPanel.querySelector(':checked').value;
+const hints = {
+    standard:'For Śākala Ṛgveda passages, choose Scholarly to read the pitch accents or Orthographic to keep each written stroke.',
+    scholarly:'Śākala Ṛgveda · Use complete lines. Accents can depend on the next word. A new line or daṇḍa ends it. Swapping can change the written marks.',
+    orthographic:'Śākala Ṛgveda · Each stroke stays with its original syllable. Use this mode to preserve the original spelling.'
+};
+
+function updateTools(){
+    const active = mode() !== 'standard';
+    document.querySelector('.main-panel').classList.toggle('vedic-active',active);
+    document.getElementById('vedicBadge').textContent = active ? ' · '+mode() : '';
+    document.getElementById('vedicHint').textContent = hints[mode()];
+    document.getElementById('vedicTools').hidden = !active;
+    const tools = direction==='devToIast'
+        ? [['अ॒','Anudātta','\u0952'],['अ॑','Svarita','\u0951']]
+        : mode()==='scholarly'
+            ? [['á','Udātta','\u0301'],['à','Independent svarita','\u0300']]
+            : [['a̱','Lower stroke','\u0331'],['a̍','Upper stroke','\u030d']];
+    [accentOne,accentTwo].forEach((btn,i)=>{
+        const [sample,label,mark]=tools[i];
+        const sign=document.createElement('span');
+        sign.lang=direction==='devToIast' ? 'sa' : 'sa-Latn';
+        sign.textContent=sample;
+        sign.setAttribute('aria-hidden','true');
+        btn.replaceChildren(sign,label);
+        btn.dataset.mark=mark;
+    });
+}
+
 function transliterate() {
-    outputText.value = direction === 'devToIast'
-        ? devanagariToIAST(inputText.value)
-        : iastToDevanagari(inputText.value);
+    const {text,diagnostics}=transliterateVedic(inputText.value,{direction,mode:mode()});
+    outputText.value=text;
+    vedicNotice.textContent=[...new Set(diagnostics.map(d=>d.message))].join(' ');
+    vedicNotice.hidden=!diagnostics.length;
     charCount.textContent = inputText.value.length + ' character' + (inputText.value.length === 1 ? '' : 's');
 }
 
@@ -163,6 +245,7 @@ function swapDirection() {
     const carried = outputText.value;
     inputText.value = carried;
     applyFonts();
+    updateTools();
     transliterate();
 }
 
@@ -178,8 +261,7 @@ swapBtn.addEventListener('click', swapDirection);
 
 clearBtn.addEventListener('click', () => {
     inputText.value = '';
-    outputText.value = '';
-    charCount.textContent = '0 characters';
+    transliterate();
     inputText.focus();
 });
 
@@ -197,7 +279,7 @@ pasteBtn.addEventListener('click', () => {
 });
 
 refToggle.addEventListener('click', () => {
-    refContent.classList.toggle('open');
+    refToggle.setAttribute('aria-expanded',String(refContent.classList.toggle('open')));
     refArrow.classList.toggle('open');
 });
 
@@ -238,9 +320,54 @@ buildRefGrid('vowelGrid', vowelData);
 buildRefGrid('consonantGrid', consonantData);
 buildRefGrid('specialGrid', specialData);
 
+vedicPanel.addEventListener('change',()=>{updateTools();transliterate();});
+for (const button of [accentOne,accentTwo,document.getElementById('removeAccent')]) {
+    button.addEventListener('click',()=>{
+        const edit=Vedic.accentEdit(inputText.value,inputText.selectionStart,inputText.selectionEnd,
+            direction,mode(),button.dataset.mark || '');
+        inputText.focus();
+        if (!edit) return showToast('Place the cursor on or after a syllable');
+        inputText.setRangeText(edit.text,edit.start,edit.end,'end');
+        transliterate();
+    });
+}
+
+for (const [verse,source] of [['1.1.1','अ॒ग्निमी॑ळे'],['1.1.1','होता॑रं रत्न॒धात॑मम्'],['1.165.6','क्व१॒॑ स्या वो॑']]) {
+    const card=document.createElement('div');
+    const load=document.createElement('button');
+    load.type='button';
+    load.textContent='Load RV '+verse+' · '+source;
+    load.addEventListener('click',()=>{
+        if (direction!=='devToIast') swapDirection();
+        if (mode()==='standard') vedicPanel.querySelector('[value="scholarly"]').checked=true;
+        inputText.value=source;
+        vedicPanel.open=true;
+        updateTools();
+        transliterate();
+        inputText.focus();
+        inputText.scrollIntoView({block:'center'});
+    });
+    card.appendChild(load);
+    for (const m of ['scholarly','orthographic']) {
+        const line=document.createElement('p');
+        line.textContent=(m==='scholarly'?'Scholarly':'Orthographic')+' · '+
+            transliterateVedic(source,{mode:m,direction:'devToIast'}).text;
+        card.appendChild(line);
+    }
+    document.getElementById('vedicExamples').appendChild(card);
+}
+
 /* ---------- Init ---------- */
+const incoming = new URLSearchParams(location.search);
+const initialText = incoming.get('q') || '';
+if (initialText && !/[\u0900-\u097f]/.test(initialText)) swapDirection();
+if (['scholarly','orthographic'].includes(incoming.get('mode'))) {
+    vedicPanel.querySelector('[value="'+incoming.get('mode')+'"]').checked = true;
+    vedicPanel.open = true;
+}
 applyFonts();
-inputText.value = '';
+updateTools();
+inputText.value = initialText;
 transliterate();
 </script>
 </body>

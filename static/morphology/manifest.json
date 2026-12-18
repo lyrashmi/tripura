@@ -1,0 +1,34 @@
+{
+  "notice": "Sanskrit Heritage 3.71 © Gérard Huet 1994-2025. LGPLLR. Indexed and reformatted by Tripura, 2026-12-18.",
+  "records": 1290874,
+  "forms": 1014258,
+  "sources": {
+    "SL_morph.xml.gz": {
+      "url": "https://scl.samsaadhanii.in/SKT/DATA/XML/SL_morph.xml.gz",
+      "sha256": "2ccd43069c14d9dd52302c5530f5f9b8488923c3de21d22bdfc4c8ebaeefbf32",
+      "license": "LGPLLR"
+    },
+    "SL_morph.dtd": {
+      "url": "https://scl.samsaadhanii.in/SKT/DATA/XML/SL_morph_dtd.txt",
+      "sha256": "19f55621fa9c41af3d12e936c7824d23029e451840a9a0844d0f196adc7ee105",
+      "license": "LGPLLR"
+    },
+    "LGPLLR.pdf": {
+      "url": "https://scl.samsaadhanii.in/SKT/DATA/XML/LGPLLR.pdf",
+      "sha256": "3e8bec0f1043a6382601342362c0e7d0fef86114510bf5806f7629ee04338996",
+      "license": "LGPLLR"
+    },
+    "sandhi-rules.csv": {
+      "url": "https://raw.githubusercontent.com/sanskrit/data/e9a6e464dcac2e1f65e8ec97ce312e480741d2b7/learnsanskrit.org/sandhi-rules.csv",
+      "sha256": "06054d32f2e1ff50a5f5a5d65098395cf1b0e573ef76ac4f46135a4fefb4fb31",
+      "license": "CC0"
+    },
+    "CC0.txt": {
+      "url": "https://raw.githubusercontent.com/sanskrit/data/e9a6e464dcac2e1f65e8ec97ce312e480741d2b7/learnsanskrit.org/LICENSE",
+      "sha256": "51ae5c99cad8950559634b16ed57bbdcc2a178a834204265aea6b77a05de889e",
+      "license": "CC0"
+    }
+  },
+  "output": "forms-v1.bin",
+  "sha256": "87883906b03e819612350b9f0bfc5539de044ecb376fcc17467edc75ff957f29"
+}

@@ -14,6 +14,40 @@ def require(condition, detail):
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def stage_lookup():
+    """Add the same head fragment as page.js without regenerating dictionary content."""
+    fragment = (root/'enrichment/lookup.html').read_bytes()
+    marker = b'<style>body'
+    require((cache/'index.sqlite').is_file(), 'missing verification database')
+    require(not stage.exists(), 'another dictionary release is staged')
+    entries = json.loads((cache/'live.json').read_text())
+    require(sum(name.startswith('word/') for name in entries)==176860, 'unexpected page count')
+    if fragment in (root/'word/index.html').read_bytes():
+        raise ValueError('lookup is already installed')
+    space = os.statvfs(cache)
+    # Reserve room for directories, block rounding and normal VPS activity.
+    size = sum((root/name).stat().st_size for name in entries)
+    require(space.f_bavail*space.f_frsize > size + 3*1024**3, 'insufficient staging space')
+    require(space.f_favail > 360000, 'insufficient staging inodes')
+    stage.mkdir()
+    changed = 0
+    for name, record in entries.items():
+        require(re.fullmatch(r'word/(?:[a-z-]+/index|[a-z]|index)\.html|sitemap(?:-static|-\d+)?\.xml',name),name)
+        source = root/name
+        data = source.read_bytes()
+        require(hashlib.sha256(data).hexdigest()==record[0], 'changed since last publish: '+name)
+        target = stage/name
+        target.parent.mkdir(parents=True,exist_ok=True)
+        if name.startswith('word/') and fragment not in data:
+            require(data.count(marker)==1 and b'sanskrit-lookup.js' not in data,name)
+            data = data.replace(marker,fragment+marker,1)
+            record[0] = hashlib.sha256(data).hexdigest()
+            changed += 1
+        target.write_bytes(data)
+        if changed and changed%40000==0: print('staged',changed,flush=True)
+    (stage/'hashes.json').write_text(json.dumps(entries))
+    print('Added lookup to',changed,'pages',flush=True)
+
 def verify(folder):
     expected = json.loads((stage/'hashes.json').read_text())
     db = sqlite3.connect(cache/'index.sqlite')
@@ -30,6 +64,7 @@ def verify(folder):
         require(hashlib.sha256(data).hexdigest()==sha,name)
         if not name.startswith('word/'): continue
         html=data.decode()
+        require(html.count('/static/sanskrit-lookup.js?')==1, name)
         header, _, content = html.partition('<main>')
         require('<a class="search" href="/kosha">Search Tripura Koṣa →</a>' in header
                 and '<a href="/">Explore all tools →</a>' in header
@@ -86,5 +121,7 @@ def publish():
     print('Previous site saved in',backup)
 
 if __name__=='__main__':
+    if sys.argv[1]=='lookup':
+        stage_lookup()
     verify(stage)
-    if sys.argv[1]=='publish': publish()
+    if sys.argv[1] in ('publish','lookup'): publish()

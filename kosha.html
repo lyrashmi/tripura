@@ -11,6 +11,7 @@
 <!--# include virtual="/includes/night-mode.html" -->
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
+<link rel="stylesheet" href="/static/kosha-forms.css?v=4">
 </head>
 
 <body class="page-dict">
@@ -30,6 +31,12 @@
     <button class="tab active" id="tabBtnFirst" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg>
       Lexicon
+    </button>
+    <button class="tab" id="formsTab" type="button" aria-controls="formsPane">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="5" r="3"/><path d="M12 8v4M5 16v-4h14v4"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+      </svg>
+      Original Forms
     </button>
     <button class="tab" id="tabBtnSecond" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M10 15h4"/><path d="m14.817 10.995-.971-1.45 1.034-1.232a2 2 0 0 0-2.025-3.238l-1.82.364L9.91 3.885a2 2 0 0 0-3.625.748L6.141 6.55l-1.725.426a2 2 0 0 0-.19 3.756l.657.27"/><path d="m18.822 10.995 2.26-5.38a1 1 0 0 0-.557-1.318L16.954 2.9a1 1 0 0 0-1.281.533l-.924 2.122"/><path d="M4 12.006A1 1 0 0 1 4.994 11H19a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
@@ -72,6 +79,42 @@
     </div>
 </div>
 
+<div id="formsPane" class="hidden">
+    <form class="panel main-panel" id="formsForm">
+        <div class="editor-header">
+            <label class="editor-title" for="formsInput">Find stems and roots</label>
+            <label class="forms-scheme"><input type="checkbox" id="formsSlp"> Read as SLP1</label>
+        </div>
+        <textarea id="formsInput" spellcheck="false" autocapitalize="off" rows="2"
+            placeholder="Type a word or passage in Devanāgarī or IAST…" required></textarea>
+        <div class="chips" id="formsExamples" lang="sa" aria-label="Example searches">
+            <button type="button" class="chip">रामस्य</button>
+            <button type="button" class="chip">गच्छति</button>
+            <button type="button" class="chip">देवालयः</button>
+            <button type="button" class="chip">रामो वनं गच्छति</button>
+        </div>
+        <div class="bottom-bar">
+            <button type="submit" class="btn-primary" id="analyseBtn">Analyse</button>
+            <button type="button" class="clear-btn" id="formsClear">Clear</button>
+        </div>
+        <p class="forms-status" id="formsStatus" role="status"></p>
+    </form>
+    <section class="panel results-panel" id="formsResults" aria-label="Possible analyses" hidden></section>
+    <details class="panel ref-panel forms-guide">
+        <summary>Understanding the analysis</summary>
+        <p><b>Inflection.</b> A word changes its ending to show its role. In rāmasya, the ending indicates the genitive singular, often translated as “of Rāma”. Look up the stem rāma.</p>
+        <p><b>Verbal roots.</b> The sign √ marks a root. Gacchati means “goes” and comes from √gam. A form can have more than one reading, including a participle.</p>
+        <p><b>Sandhi.</b> Sounds change where words meet. In rāmo vanaṃ gacchati, rāmaḥ becomes rāmo before v, and the final m of vanam becomes ṃ before g.</p>
+        <p><b>Compounds.</b> In devālayaḥ, the final a of deva joins the initial ā of ālayaḥ. The first member uses a stem and the last carries the ending.</p>
+        <p><b>Alternatives.</b> Open a word for more grammatical readings. The analyser favours intact forms and existing spaces. Use the context to choose between plausible splits. Dictionary excerpts show possible senses, not a sentence translation.</p>
+        <p>The data covers Classical Sanskrit. Rare forms, Vedic vocabulary and unusual compounds may be missing. Pitch accents are ignored during lookup. No passage is sent to a server.</p>
+    </details>
+    <p class="forms-credit">Morphology · Sanskrit Heritage © Gérard Huet 1994-2025 ·
+        <a href="/static/morphology/LGPLLR.pdf">LGPLLR</a> ·
+        <a href="/static/morphology/sources.html">Data, licences and build instructions</a>
+    </p>
+</div>
+
   <!-- ══════════ TOOLS ══════════ -->
 <div id="tabSecond" class="hidden">
     <div class="panel pad" style="animation:rise .6s ease .06s both;">
@@ -101,7 +144,6 @@
 </main>
 <div id="mwTip" role="tooltip" hidden></div>
 <script>
-<!--# include virtual="/static/transliteration-engine.js" -->
 
 <!--# include virtual="/static/kosha-search.js" -->
 <!--# include virtual="/static/kosha-glossary.js" -->
@@ -195,7 +237,8 @@ function startIndex() {
         ready = true;
         statusText.textContent = dict.length.toLocaleString() + ' entries loaded';
         runSearch();
-        if (!searchInput.value) searchInput.focus();
+        if (!searchInput.value && !document.getElementById('tabFirst').classList.contains('hidden')) searchInput.focus();
+        document.dispatchEvent(new Event('lexiconready'));
     } catch (err) {
         showFatal(err);
     }
@@ -628,5 +671,6 @@ function showToast(msg) {
 <!-- Generic UI Logic (Tabs, Folds) -->
 <script src="/static/ui-logic.js"></script>
 
+<script src="/static/kosha-forms.js?v=2"></script>
 </body>
 </html>

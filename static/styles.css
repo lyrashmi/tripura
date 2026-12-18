@@ -2187,3 +2187,84 @@ input#searchInput::placeholder {
     #quarters { grid-template-columns: 1fr; }
     #lessonMemory { font-size: 1.3rem; }
 }
+
+/* Lipi: the Latin font must position stacked accents above long vowels. */
+@font-face {
+    font-family: 'Lipi Vedic';
+    src: url('/static/fonts/noto-serif-vedic.ttf') format('truetype');
+    font-weight: 100 900;
+    font-display: swap;
+}
+.vedic-active textarea.latin-font, .vedic-tools [lang="sa-Latn"], .vedic-guide {
+    font-family: 'Lipi Vedic', var(--font-dev);
+    letter-spacing: normal;
+}
+button#refToggle { width: 100%; font: inherit; background: none; border: 0; }
+.vedic-guide [lang="sa"] { font-family: var(--font-dev); font-size: 1.18em; }
+.vedic-panel { margin: -8px 0 22px; color: var(--ink-soft); }
+.vedic-panel summary { cursor: pointer; color: var(--gold-700); font-weight: 600; }
+.vedic-modes, .vedic-tools:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 12px;
+}
+.vedic-modes label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; padding: 5px 0; }
+.vedic-modes input { accent-color: var(--gold-700); }
+.vedic-panel p, #vedicNotice, .vedic-guide {
+    font-size: .96rem;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    margin-top: 8px;
+}
+/* Match the editor controls while keeping stacked marks legible. */
+.vedic-tools:not([hidden]) { gap: 8px; }
+.vedic-tools button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 4px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    font: 500 .86rem/1.2 var(--font-latin);
+    letter-spacing: .02em;
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+}
+.vedic-tools [lang] { font-size: 1rem; color: var(--gold-700); }
+.vedic-tools [lang="sa"] { font-family: var(--font-dev); font-size: 1.05rem; }
+.vedic-tools #removeAccent { border-color: transparent; padding-inline: 8px; }
+.vedic-tools button:is(:hover, :focus-visible), .vedic-tools #removeAccent:is(:hover, :focus-visible) {
+    background: var(--gold-100);
+    border-color: var(--line-strong);
+    color: var(--gold-700);
+}
+.vedic-tools button:focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
+@media (max-width: 520px) {
+    .vedic-modes { gap: 4px 10px; font-size: .85rem; }
+    .vedic-modes label { gap: 3px; }
+    .vedic-panel p { font-size: .9rem; line-height: 1.55; }
+    .vedic-tools:not([hidden]) { flex-wrap: nowrap; gap: 5px; }
+    .vedic-tools button { flex: 1 1 auto; min-height: 40px; padding: 4px 6px; gap: 5px; font-size: .82rem; }
+    .vedic-tools #removeAccent { flex: 0 0 40px; }
+    .vedic-tools #removeAccent span { display: none; }
+}
+#vedicExamples button {
+    background: var(--output-bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    padding: 8px 14px;
+    cursor: pointer;
+}
+#vedicExamples button:hover { border-color: var(--gold-500); }
+.vedic-guide dt { font-weight: 600; margin-top: 12px; }
+.vedic-guide dd { margin: 0 0 14px; }
+.vedic-guide a { color: var(--gold-700); }
+#vedicExamples > div { margin: 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+#vedicExamples p { margin: 5px 0; }

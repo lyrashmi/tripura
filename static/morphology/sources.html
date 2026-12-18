@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koṣa | Original Forms data</title>
+<style>body{max-width:45em;margin:3em auto;padding:0 1em;font:1.15em/1.6 Georgia,serif;color:#382d20;background:#fffaf0}a{color:#855604}code{overflow-wrap:anywhere}</style>
+<a href="/kosha#forms">Back to Original Forms</a>
+<h1>Original Forms data</h1>
+<p><a href="https://scl.samsaadhanii.in/SKT/xml.html">Sanskrit Heritage</a> 3.71,
+© Gérard Huet 1994-2025. The <a href="SL_morph.xml.gz">original SLP1 morphology bank</a>,
+its <a href="SL_morph.dtd">DTD</a> and the derived
+<a href="forms-v1.bin">Tripura index</a> are distributed under the
+<a href="LGPLLR.pdf">Lesser General Public License for Linguistic Resources</a>,
+without warranty. The resource is freely available for copying, modification and
+redistribution under that licence. Modification for personal use and reverse
+engineering for debugging such modifications are permitted.</p>
+<p>The <a href="sandhi-rules.csv">sandhi table</a> from
+<a href="https://github.com/sanskrit/data/tree/e9a6e464dcac2e1f65e8ec97ce312e480741d2b7/learnsanskrit.org">LearnSanskrit.org</a>
+is dedicated to the public domain under <a href="CC0.txt">CC0</a>.</p>
+<h2>Rebuild or replace the index</h2>
+<p>On 18 December 2026 Tripura removed morphological separators from lookup keys,
+grouped and deduplicated readings, inferred potential compound members from neuter singular participles ending in -am, and packed the forms, grammatical features,
+preverbs and sandhi table into a separate index. The <a href="manifest.json">manifest</a>
+lists original URLs and SHA-256 checksums.</p>
+<p>Run <code>python3 static/morphology/build.py</code> from the project root.
+Alternatively, save the <a href="build.py" download>Python builder</a> and all five source files
+in one directory and run <code>python3 build.py</code>. To use modified sources,
+update their checksums and the modification notice in the builder. Serve the
+resulting file at <code>/static/morphology/forms-v1.bin</code> and reload Koṣa.</p>
+<p>The gzip stream starts with one JSON line containing the stems, tags, rules and
+form count. A little-endian table of 32-bit byte offsets, including an end offset,
+indexes the following sorted SLP1 records. Each record starts with a NUL-terminated
+form followed by pairs of a 32-bit stem index and a 16-bit feature index.</p>
+</html>
