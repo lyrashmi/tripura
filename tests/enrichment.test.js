@@ -26,3 +26,12 @@ test('imported note markup stays inert',()=>{
   const html=page('a',[{key:'a',entries:[{body:'letter'}],refs:[]}],{notes:0},new Set(),()=>{}, {a:[{tradition:'Test',text:'<script>alert(1)</script>',credit:'A',url:'https://example.com',license:'CC0'}]});
   assert.ok(html.includes('&lt;script&gt;'));
 });
+test('word and listing pages offer both tools before content and retain the footer',()=>{
+  const {shell}=require('../enrichment/page');
+  const html=shell('Sample','https://tripura.io/word/','Sample','<h1>Sample</h1>');
+  const [header,content]=html.split('<main>');
+  assert.match(header,/<a class="brand" href="\/">/);
+  assert.match(header,/<a class="search" href="\/kosha">Search Tripura Koṣa →<\/a>/);
+  assert.match(header,/<a href="\/">Explore all tools →<\/a>/);
+  assert.match(content,/<\/main><p><a href="\/kosha">Search Tripura Koṣa<\/a>/);
+});

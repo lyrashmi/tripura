@@ -30,6 +30,10 @@ def verify(folder):
         require(hashlib.sha256(data).hexdigest()==sha,name)
         if not name.startswith('word/'): continue
         html=data.decode()
+        header, _, content = html.partition('<main>')
+        require('<a class="search" href="/kosha">Search Tripura Koṣa →</a>' in header
+                and '<a href="/">Explore all tools →</a>' in header
+                and '<a href="/kosha">Search Tripura Koṣa</a>' in content, name)
         for slug,key in re.findall(r'href="/word/([^/]+)/#term-([^"]+)"',html):
             key=key.replace('_7C','|')
             require(keys.get(key)==slug,(slug,key))
