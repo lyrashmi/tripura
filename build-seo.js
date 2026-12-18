@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const Sanscript = require('@sanskrit-coders/sanscript');
+const {convert, render} = require("./word-transliteration");
 
 const DICT = JSON.parse(fs.readFileSync('./dictionary.json', 'utf8'));
 const OUT = '/var/www/tripura/word'; // LIVE FOLDER - no more dist
@@ -16,10 +16,6 @@ for (const e of DICT) {
   grouped[key].push(e);
 }
 
-function stripHtml(html) {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
 const urls = [];
 
 for (const [key1, entries] of Object.entries(grouped)) {
@@ -27,14 +23,8 @@ for (const [key1, entries] of Object.entries(grouped)) {
   const dir = path.join(OUT, slug);
   fs.mkdirSync(dir, { recursive: true });
 
-  // --- NEW: Transliteration ---
-  const iast = Sanscript.t(key1, 'hk', 'iast');
-  const deva = Sanscript.t(key1, 'hk', 'devanagari');
-
-  // Combine all homonyms for SEO text
-  const bodies = entries.map(e => e.body.replace(/\u2014/g, '-'));
-  const combinedText = bodies.map(stripHtml).join(' | ').slice(0, 800);
-  const firstBody = bodies.join('<hr>');
+  const {iast, deva} = convert(key1);
+  const {html: firstBody, description: combinedText} = render(entries);
 
   const html = `<!doctype html>
 <html lang="en">
