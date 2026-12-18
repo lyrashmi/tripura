@@ -18,8 +18,8 @@ const Vedic = (() => {
         for (let i=0; i<text.length;) {
             const start=i, ch=text[i++];
             let onset='', vowel='', tail=[];
-            if (isConsonant(ch) || ch==='ळ') {
-                onset=ch==='ळ' ? 'ḻ' : devToIastMap[ch];
+            if (isConsonant(ch)) {
+                onset=devToIastMap[ch];
                 if (text[i]==='्') i++;
                 else vowel=isMatra(text[i]) ? devToIastMap[text[i++]] : 'a';
             } else if (vowels.has(devToIastMap[ch]) && !isMatra(ch)) {
@@ -55,8 +55,8 @@ const Vedic = (() => {
         const tokens=[];
         for (let i=0;i<atoms.length;i++) {
             const a=atoms[i], b=atoms[i+1];
-            if (scholarly && a.base==='ḷ' && !a.marks && !a.raw.normalize('NFD').includes('\u0325')
-                && b && (vowels.has(b.base) || b.base==='h')) a.base='ḻ';
+            // Scholarly output uses l with a ring below for the vowel, even in isolation.
+            if (scholarly && a.base==='ḷ' && !a.raw.normalize('NFD').includes('\u0325')) a.base='ḻ';
             if (b && (vowels.has(a.base+b.base) || consonants.has(a.base+b.base))) {
                 a.base+=b.base;
                 a.marks+=b.marks;
@@ -194,12 +194,12 @@ const Vedic = (() => {
             const vowel=vowels.has(base) ? base : '';
             let out='';
             if (vowel) {
-                const dependent=prev && (consonants.has(prev.base) || prev.base==='ḻ');
+                const dependent=prev && consonants.has(prev.base);
                 out=dependent ? iastVowelMatra[base] || '' : iastToDevMap[base];
-            } else if (consonants.has(base) || base==='ḻ') {
-                out=(base==='ḻ' ? 'ळ' : iastToDevMap[base])+(next && vowels.has(next.base) ? '' : '्');
+            } else if (consonants.has(base)) {
+                out=iastToDevMap[base]+(next && vowels.has(next.base) ? '' : '्');
             } else if (base==="'" || base==='’') {
-                const letter=t=>t && (iastToDevMap[t.base] || t.base==='ḻ');
+                const letter=t=>t && iastToDevMap[t.base];
                 out=letter(prev) && letter(next) ? 'ऽ' : t.raw;
             } else if (/^[13]$/.test(base) && marks===below+above) {
                 out=base==='1' ? '१' : '३';

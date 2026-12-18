@@ -129,3 +129,12 @@ test('orthographic escapes survive copy, including literal text resembling an es
     const edit = vm.runInNewContext('Vedic.accentEdit',ctx);
     assert.equal(edit('aṃ̍',3,3,'iastToDev',ortho,'').text,'ṃ');
 });
+
+test('retroflex consonant and vocalic l stay distinct in each mode',()=>{
+    const source='ळ ळ् ळ्क ऌ कॢ';
+    for (const mode of ['standard',ortho,'scholarly']) {
+        const text=mode==='scholarly' ? 'ḷa ḷ ḷka l̥ kl̥' : 'ḻa ḻ ḻka ḷ kḷ';
+        assert.equal(latin(source,mode),text);
+        assert.equal(dev(text,mode),source);
+    }
+});

@@ -547,6 +547,9 @@ textarea.dev-font {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 10px;
 }
+#specialGrid {
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
 .ref-item {
     display: flex;
     flex-direction: column;
@@ -2263,8 +2266,5 @@ button#refToggle { width: 100%; font: inherit; background: none; border: 0; }
     cursor: pointer;
 }
 #vedicExamples button:hover { border-color: var(--gold-500); }
-.vedic-guide dt { font-weight: 600; margin-top: 12px; }
-.vedic-guide dd { margin: 0 0 14px; }
 .vedic-guide a { color: var(--gold-700); }
-#vedicExamples > div { margin: 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 #vedicExamples p { margin: 5px 0; }

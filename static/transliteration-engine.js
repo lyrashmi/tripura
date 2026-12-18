@@ -12,7 +12,7 @@ const devToIastMap = {
     'ट':'ṭ','ठ':'ṭh','ड':'ḍ','ढ':'ḍh','ण':'ṇ',
     'त':'t','थ':'th','द':'d','ध':'dh','न':'n',
     'प':'p','फ':'ph','ब':'b','भ':'bh','म':'m',
-    'य':'y','र':'r','ल':'l','व':'v',
+    'य':'y','र':'r','ल':'l','ळ':'ḻ','व':'v',
     'श':'ś','ष':'ṣ','स':'s','ह':'h',
     'ं':'ṃ','ः':'ḥ','ऽ':"'",'ँ':'m̐',
     '्':'','़':'',
@@ -29,7 +29,7 @@ const iastToDevMap = {
     'ṭ':'ट','ṭh':'ठ','ḍ':'ड','ḍh':'ढ','ṇ':'ण',
     't':'त','th':'थ','d':'द','dh':'ध','n':'न',
     'p':'प','ph':'फ','b':'ब','bh':'भ','m':'म',
-    'y':'य','r':'र','l':'ल','v':'व',
+    'y':'य','r':'र','l':'ल','ḻ':'ळ','v':'व',
     'ś':'श','ṣ':'ष','s':'स','h':'ह',
     'ṃ':'ं','ḥ':'ः',"'":'ऽ','m̐':'ँ'
 };
@@ -40,10 +40,10 @@ const iastVowelMatra = {
     'e':'े','ai':'ै','o':'ो','au':'ौ'
 };
 
-const consonants = new Set(['k','kh','g','gh','ṅ','c','ch','j','jh','ñ','ṭ','ṭh','ḍ','ḍh','ṇ','t','th','d','dh','n','p','ph','b','bh','m','y','r','l','v','ś','ṣ','s','h']);
+const consonants = new Set(['k','kh','g','gh','ṅ','c','ch','j','jh','ñ','ṭ','ṭh','ḍ','ḍh','ṇ','t','th','d','dh','n','p','ph','b','bh','m','y','r','l','v','ś','ṣ','s','h','ḻ']);
 const vowels = new Set(['a','ā','i','ī','u','ū','ṛ','ṝ','ḷ','ḹ','e','ai','o','au']);
 
-const CONSONANT_SET = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह';
+const CONSONANT_SET = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ';
 const MATRA_SET = 'ािीुूृॄॢॣेैोौ';
 
 // FIX: Added `ch !== ''` to prevent empty strings from matching in `.includes()`
@@ -70,7 +70,7 @@ function devanagariToIAST(input) {
     return result;
 }
 function iastToDevanagari(input) {
-    input = input.normalize('NFC').replace(/[AĀIĪUŪṚṜḶḸEOKHGṄCJÑṬḌṆTDNPBMYRLVŚṢSṂḤ]/g, ch => ch.toLowerCase());
+    input = input.normalize('NFC').replace(/[AĀIĪUŪṚṜḶḸḺEOKHGṄCJÑṬḌṆTDNPBMYRLVŚṢSṂḤ]/g, ch => ch.toLowerCase());
     let result = '';
     let i = 0;
 
@@ -92,7 +92,7 @@ function iastToDevanagari(input) {
         const ch = input[i];
         // Preserve quotation marks at word boundaries.
         if (ch === "'" || ch === '’') {
-            const betweenLetters = /[a-zāīūṛṝḷḹṅñṭḍṇśṣṃḥ]/;
+            const betweenLetters = /[a-zāīūṛṝḷḹḻṅñṭḍṇśṣṃḥ]/;
             result += betweenLetters.test(input[i - 1] || '') && betweenLetters.test(input[i + 1] || '')
                 ? iastToDevMap["'"] : ch;
             i++;
