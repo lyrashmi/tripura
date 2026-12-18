@@ -1012,12 +1012,6 @@ input::placeholder {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--line-soft);
 }
-.rep-title .dev {
-    font-size: 0.98rem;
-    letter-spacing: 0;
-    color: var(--ink-muted);
-    text-transform: none;
-}
 .row {
     display: flex;
     justify-content: space-between;

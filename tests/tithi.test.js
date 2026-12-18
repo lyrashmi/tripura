@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require.resolve('../static/tithi-engine.js'),'utf8');
 const api = vm.runInNewContext(source.split('function findCity')[0] + `
-  ({jdUTC,jdOf,msOf,elongAt,nextBoundary,moonLonSid,karanaOf,tithiOf,findPravesha,
+  ({durationLabel,jdUTC,jdOf,msOf,elongAt,nextBoundary,moonLonSid,karanaOf,tithiOf,findPravesha,
     panchangaAt,lunarMonth,lunarLongitudeTT,vedicDay,birthInstants,eventClock,
     chandrabalam,signWarning,lagna:j=>rev(ascLon(j,28.61,77.21)-ayanamsa(j))})`);
 const {jdUTC,msOf,nextBoundary,elongAt,vedicDay,birthInstants,eventClock}=api;
@@ -75,24 +75,106 @@ test('Stockholm clock gap, repeated time and changing offsets',()=>{
 test('report, copied text and calendar share the same birthday', async()=>{
   const values={fBDate:'1990-01-10', fBTime:'05:30', fYear:'2026'};
   const elements={}, handlers={};
-  let blob;
+  const link={click(){}};
+  let blob, copied;
   const document={
     getElementById(id){
       return elements[id]??={value:values[id]||'',classList:{add(){},remove(){}},
         scrollIntoView(){},addEventListener(_,fn){handlers[id]=fn;}};
     },
-    createElement:()=>({click(){}}),body:{appendChild(){}}
+    createElement:()=>link,body:{appendChild(){}}
   };
   const ctx={document,console,Math,clearTimeout,Blob,URL:{createObjectURL(b){blob=b;}},setTimeout(){},
-    makeSky(){},birthLoc:{resolve:async()=>({lat:28.61,lon:77.21,tz:india,src:'Delhi'})}};
+    navigator:{clipboard:{async writeText(text){copied=text;}}},
+    currLoc:{resolve:async()=>null},
+    makeSky(){},birthLoc:{resolve:async()=>({lat:28.61,lon:77.21,tz:india,src:'Delhi <centre>'})}};
   const main=source.slice(source.indexOf('let lastReport'),source.indexOf('/* prefill'));
   vm.runInNewContext(source.split('function findCity')[0]+main,ctx);
+  for(const year of ['','1899','2201','2026.5']){
+    document.getElementById('fYear').value=year;
+    await handlers.castBtn();
+    assert.match(elements.formErr.innerHTML,/whole target year/);
+  }
+  elements.fYear.value='2026';
+  elements.fUseCurr.checked=true;
+  await handlers.castBtn();
+  assert.match(elements.formErr.innerHTML,/current residence/);
+  ctx.currLoc.resolve=async()=>({lat:59.33,lon:18.07,tz:'Europe/Stockholm',src:'Stockholm'});
+  elements.fName.value='Anna & <Bo>';
   await handlers.castBtn();
   assert.equal(elements.formErr.innerHTML,'');
+  const html=elements.repBody.innerHTML;
+  assert.match(html,/Anna &amp; &lt;Bo&gt;/);
+  assert.match(html,/Delhi &lt;centre&gt;/);
+  assert.match(html,/Birthplace · Asia\/Kolkata/);
+  assert.match(html,/Europe\/Stockholm/);
+  assert.deepEqual([...html.matchAll(/class="rep-title">([^<]+)<\/div>/g)].map(m=>m[1]),
+    ['Places','Solar day &amp; longitudes','Birth chart basics','Pañcāṅga at birth',
+     'Pañcāṅga at Praveśa','Muhūrta &amp; auspiciousness']);
+  assert.match(html,/class="dev">[\u0900-\u097f]/);
+  handlers.copyBtn();
+  assert.match(copied,/Anna & <Bo>/);
+  assert.match(copied,/birthplace · Asia\/Kolkata/);
+  elements.fYear.value='2027';
   assert.match(elements.repBody.innerHTML,/Shukla Chaturdashī/);
   handlers.icsBtn();
+  assert.equal(link.download,'tithi_pravesha_2026.ics');
   const calendar=await blob.text();
   assert.match(calendar,/DTSTART:20260101T/);
   assert.match(calendar,/Shukla Chaturdashī/);
   assert.match(calendar,/Birth Vedic date · 9 Jan 1990 night/);
+});
+
+test('day length carries rounded minutes into hours',()=>{
+  const d=vedicDay(Date.UTC(2026,7,22,8),...delhi);
+  assert.equal(api.durationLabel((d.setMs-d.riseMs)/3600000),'13h 0m');
+});
+
+test('coordinates wait for the latest timezone and respect overrides and reset',async()=>{
+  const fields={}, lookups=[];
+  const container={
+    querySelectorAll:()=>[],
+    querySelector(key){
+      return fields[key]??={get value(){return this.raw??'';},set value(v){this.raw=String(v);},
+        classList:{toggle(){}},addEventListener(type,fn){this[type]=fn;}};
+    }
+  };
+  const ctx={container,clearTimeout,setTimeout(){},lookup:()=>new Promise(resolve=>lookups.push(resolve))};
+  const loc=vm.runInNewContext(source.split('function makeSky')[0]+
+    "detectTz=lookup; buildLoc(container,{defaultTz:'Asia/Kolkata'})",ctx);
+  const city=fields['.loc-in'], lat=fields['.loc-lat'], lon=fields['.loc-lon'], zone=fields['.loc-tz'];
+  city.value='Delhi'; city.input();
+  assert.equal((await loc.resolve('birth')).tz,india);
+  city.value=''; city.input();
+  assert.equal(await loc.resolve('birth'),null);
+  assert.equal(lat.value,'');
+  loc.setMode('coord');
+  for(const [a,b] of [['91','0'],['0','-181'],['1x','0'],['','1']]){
+    lat.value=a; lon.value=b; lon.input();
+    assert.equal(await loc.resolve('birth'),null);
+  }
+  function change(latitude){
+    lat.value=latitude; lat.input();
+    return loc.resolve('birth');
+  }
+  const first=change('51'), second=change('59');
+  lookups[1]({tz:'Europe/Stockholm',src:'test'});
+  assert.equal((await second).tz,'Europe/Stockholm');
+  lookups[0]({tz:'Europe/London',src:'test'});
+  assert.equal(await first,null);
+  assert.equal(zone.value,'Europe/Stockholm');
+  const manual=change('45');
+  zone.value='Europe/Paris'; zone.change();
+  lookups[2]({tz:india,src:'test'});
+  assert.equal(await manual,null);
+  assert.equal((await loc.resolve('birth')).tz,'Europe/Paris');
+  loc.clear();
+  loc.setMode('coord');
+  lon.value='1';
+  const reset=change('55');
+  loc.clear();
+  lookups[3]({tz:'Europe/London',src:'test'});
+  assert.equal(await reset,null);
+  assert.equal(zone.value,india);
+  assert.equal(await loc.resolve('birth'),null);
 });

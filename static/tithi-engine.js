@@ -21,6 +21,11 @@ function toast(msg){
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
 }
+const escapeText = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+function durationLabel(hours){
+  const minutes = Math.round(hours * 60);
+  return Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm';
+}
 const row = (k, v) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 const devSpan = (en, dv) => `${en}<span class="dev">${dv}</span>`;
 
@@ -683,8 +688,33 @@ function buildLoc(container, cfg){
 
   tzS.innerHTML = ALL_TZ.map(z => `<option value="${z}"${z===cfg.defaultTz?' selected':''}>${z}</option>`).join('');
 
-  const api = { mode:'city', lat:null, lon:null, tz:cfg.defaultTz, tzSrc:'default', name:'' };
-  let tzTouched = false, deb = null;
+  const api = { mode:'city', lat:null, lon:null, tz:cfg.defaultTz, tzSrc:'default' };
+  let tzTouched = false, deb = null, revision = 0, pendingZone = null, needsZone = false;
+
+  function invalidate(){
+    clearTimeout(deb);
+    pendingZone = null;
+    needsZone = false;
+    revision++;
+  }
+
+  // A calculation can start before the debounce timer fires. Share one lookup.
+  function lookupZone(c){
+    clearTimeout(deb);
+    if (!pendingZone){
+      const id = revision;
+      pendingZone = detectTz(c.lat, c.lon).then(d => {
+        if (id !== revision) return;
+        if (!ALL_TZ.includes(d.tz) && !Array.from(tzS.options).some(o => o.value === d.tz))
+          tzS.add(new Option(d.tz, d.tz));
+        needsZone = false;
+        tzS.value = api.tz = d.tz;
+        api.tzSrc = d.src;
+        paint();
+      });
+    }
+    return pendingZone;
+  }
 
   function setMode(m){
     api.mode = m;
@@ -698,13 +728,15 @@ function buildLoc(container, cfg){
     b.addEventListener('click', () => {
       const m = b.dataset.m;
       if (m === 'map') openMap(api);
-      else setMode(m);
+      else { cancelCast(); setMode(m); }
     });
   });
 
   function coords(){
-    const la = parseFloat(latI.value), lo = parseFloat(lonI.value);
-    return (!isNaN(la) && !isNaN(lo)) ? { lat:la, lon:lo } : null;
+    const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+    if (!decimal.test(latI.value.trim()) || !decimal.test(lonI.value.trim())) return null;
+    const lat = Number(latI.value), lon = Number(lonI.value);
+    return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
   }
   function paint(extra){
     const c = coords();
@@ -712,83 +744,89 @@ function buildLoc(container, cfg){
     if (api.mode === 'city' && hit){
       res.innerHTML = `<b>${hit[1].toFixed(4)}, ${hit[2].toFixed(4)}</b> · ${hit[3]} · city gazetteer`;
     } else if (api.mode === 'city' && inCity.value.trim()){
-      res.innerHTML = `<b>${inCity.value.trim()}</b> · looked up on OpenStreetMap when you cast the sky`;
+      res.innerHTML = `<b>${escapeText(inCity.value.trim())}</b> · We’ll check OpenStreetMap when you calculate.`;
     } else if (api.mode === 'coord' && c){
-      res.innerHTML = `<b>${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}</b> · ${tzS.value} · ${api.tzSrc}` + (extra ? ` · ${extra}` : '');
+      res.innerHTML = `<b>${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}</b> · ${tzS.value} · ${api.tzSrc}` + (extra ? ` · ${escapeText(extra)}` : '');
     } else if (api.mode === 'coord'){
-      res.innerHTML = 'Enter latitude and longitude - the timezone is detected automatically.';
+      res.textContent = 'Enter latitude from −90 to 90 and longitude from −180 to 180. The timezone is detected automatically.';
     } else {
       res.innerHTML = cfg.hint;
     }
   }
 
-  inCity.addEventListener('input', () => {
+  function updateCity(){
+    invalidate();
     const hit = findCity(inCity.value);
-    if (hit){
-      latI.value = hit[1]; lonI.value = hit[2]; tzS.value = hit[3];
-      api.lat = hit[1]; api.lon = hit[2]; api.tz = hit[3]; api.tzSrc = 'city gazetteer';
-      tzTouched = false;
-    }
+    api.lat = hit ? hit[1] : null;
+    api.lon = hit ? hit[2] : null;
+    latI.value = api.lat ?? '';
+    lonI.value = api.lon ?? '';
+    tzS.value = api.tz = hit ? hit[3] : cfg.defaultTz;
+    api.tzSrc = hit ? 'city gazetteer' : 'default';
+    tzTouched = false;
     paint();
-  });
-  inCity.addEventListener('change', () => { const hit = findCity(inCity.value); if (hit) inCity.dispatchEvent(new Event('input')); });
+  }
+  inCity.addEventListener('input', updateCity);
 
   function onCoord(){
+    invalidate();
     const c = coords();
-    if (!c){ paint(); return; }
-    api.lat = c.lat; api.lon = c.lon;
-    paint('detecting timezone…');
-    clearTimeout(deb);
-    deb = setTimeout(async () => {
-      if (tzTouched){ paint(); return; }
-      const d = await detectTz(c.lat, c.lon);
-      if (!tzTouched){ tzS.value = d.tz; api.tz = d.tz; api.tzSrc = d.src; }
-      paint();
-    }, 650);
+    api.lat = c?.lat ?? null;
+    api.lon = c?.lon ?? null;
+    if (!c || tzTouched){ paint(); return; }
+    needsZone = true;
+    api.tzSrc = 'detecting timezone…';
+    paint();
+    deb = setTimeout(() => lookupZone(c), 650);
   }
   latI.addEventListener('input', onCoord);
   lonI.addEventListener('input', onCoord);
-  tzS.addEventListener('change', () => { tzTouched = true; api.tz = tzS.value; api.tzSrc = 'chosen by you'; paint(); });
+  tzS.addEventListener('change', () => {
+    invalidate();
+    tzTouched = true;
+    api.tz = tzS.value;
+    api.tzSrc = 'chosen by you';
+    paint();
+  });
 
   api.setFromMap = async function(lat, lon){
     setMode('coord');
-    latI.value = lat.toFixed(5); lonI.value = lon.toFixed(5);
-    api.lat = lat; api.lon = lon; tzTouched = false;
-    paint('detecting timezone…');
-    const d = await detectTz(lat, lon);
-    tzS.value = d.tz; api.tz = d.tz; api.tzSrc = d.src;
+    latI.value = lat.toFixed(5);
+    lonI.value = lon.toFixed(5);
+    tzTouched = false;
+    onCoord();
+    const id = revision;
+    await lookupZone(coords());
+    if (id !== revision) return false;
     const nm = await reverseGeocode(lat, lon);
-    api.name = nm || '';
+    if (id !== revision) return false;
     paint(nm || '');
+    return true;
   };
 
   api.resolve = async function(label){
+    const id = revision;
     if (api.mode === 'coord'){
       const c = coords();
       if (!c) return null;
+      if (needsZone) await lookupZone(c);
+      if (id !== revision) return null;
       return { lat:c.lat, lon:c.lon, tz:tzS.value, src:`${label}: coordinates ${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}` };
     }
     const place = inCity.value.trim();
     const hit = findCity(place);
     if (hit) return { lat:hit[1], lon:hit[2], tz:hit[3], src:`${label}: ${hit[0]} (gazetteer)` };
-    if (!place){
-      const c = coords();
-      if (c) return { lat:c.lat, lon:c.lon, tz:tzS.value, src:`${label}: coordinates` };
-      return null;
-    }
+    if (!place) return null;
     const nm = await nominatim(place);
-    if (nm){
-      const d = await detectTz(nm.lat, nm.lon);
-      api.name = nm.name || place;
-      return { lat:nm.lat, lon:nm.lon, tz:d.tz, src:`${label}: ${api.name} (OpenStreetMap · zone ${d.src})` };
-    }
-    return null;
+    if (!nm || id !== revision) return null;
+    const d = await detectTz(nm.lat, nm.lon);
+    if (id !== revision) return null;
+    return { lat:nm.lat, lon:nm.lon, tz:d.tz, src:`${label}: ${nm.name || place} (OpenStreetMap · zone ${d.src})` };
   };
 
   api.clear = function(){
-    inCity.value = ''; latI.value = ''; lonI.value = '';
-    tzS.value = cfg.defaultTz; tzTouched = false;
-    api.lat = api.lon = null; api.tz = cfg.defaultTz; api.tzSrc = 'default'; api.name = '';
+    inCity.value = '';
+    updateCity();
     setMode('city');
   };
   api.setMode = setMode;
@@ -911,7 +949,7 @@ function makeSky(container, opts){
     tLbl2.textContent = `${tt.pakDev} ${tt.dev}`;
     iLit.setAttribute('d',phasePath(12,gap));
     iPct.textContent = Math.round(50*(1-Math.cos(gap*D2R)))+'% lit';
-    valBox.innerHTML = `day +${day.toFixed(1)}<br>${gap.toFixed(1)}° elong.`;
+    valBox.innerHTML = `day +${day.toFixed(1)}<br>${gap.toFixed(1)}° angle`;
     stat.innerHTML = opts.statusFn(day, { sun, moon, gap, ni, tt });
   }
   slider.addEventListener('input', () => render(parseFloat(slider.value)));
@@ -942,20 +980,23 @@ function openMap(widget){
   setTimeout(()=>map.invalidateSize(), 140);
 }
 function showMapCoords(ll){ $('mapCoords').textContent = `${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)}`; }
-function closeMap(){ $('mapModal').classList.remove('open'); }
+let mapSearchId = 0;
+function closeMap(){ mapSearchId++; $('mapModal').classList.remove('open'); }
 $('mapClose').addEventListener('click', closeMap);
 $('mapModal').addEventListener('click', e => { if (e.target.id === 'mapModal') closeMap(); });
 $('mapUse').addEventListener('click', async () => {
   if (!mapTarget || !mapPending) return;
   const ll = mapMarker ? mapMarker.getLatLng() : mapPending;
   closeMap();
-  await mapTarget.setFromMap(ll.lat, ll.lng);
-  toast('Location set from the map');
+  cancelCast();
+  if (await mapTarget.setFromMap(ll.lat, ll.wrap().lng)) toast('Location set from the map');
 });
 $('mapSearch').addEventListener('click', async () => {
   const q = prompt('Search a place on OpenStreetMap:');
   if (!q || !q.trim()) return;
+  const searchId = ++mapSearchId;
   const hit = await nominatim(q.trim());
+  if (searchId !== mapSearchId) return;
   if (!hit){ toast('Not found on OpenStreetMap'); return; }
   mapPending = { lat: hit.lat, lng: hit.lon };
   if (map && mapMarker){
@@ -966,17 +1007,20 @@ $('mapSearch').addEventListener('click', async () => {
 });
 
 /* ══════════════ WIRING ══════════════ */
+$('tabFirst').addEventListener('input', e => {
+  if (e.target.closest('.panel')?.contains($('castBtn'))) cancelCast();
+});
 const birthLoc = buildLoc($('birthLoc'), {
-  label:'Birth place',
+  label:'Birthplace',
   ph:'e.g. Chennai, or Rishikesh',
   defaultTz:'Asia/Kolkata',
-  hint:'Type any town - it is matched against the built-in gazetteer, then OpenStreetMap. The timezone follows the place.'
+  hint:'Enter a town or city. We check the built-in list first, then OpenStreetMap. The time zone is set automatically.'
 });
 const currLoc = buildLoc($('currLoc'), {
   label:'Current place',
   ph:'e.g. London',
   defaultTz:'Europe/London',
-  hint:'Where you are now - used only to anchor the sunrise day of the Praveśa.'
+  hint:'Shows the local time and sunrise at your residence. Muhūrta times use your birthplace.'
 });
 
 $('cityList').innerHTML = CITIES.map(c => `<option value="${c[0]}">`).join('');
@@ -985,6 +1029,11 @@ $('fBDate').max = new Date().toISOString().slice(0,10);
 $('fUseCurr').addEventListener('change', e => $('currBox').classList.toggle('hidden', !e.target.checked));
 
 $('resetBtn').addEventListener('click', ()=>{
+  cancelCast();
+  mapSearchId++;
+  lastReport = { text:'', ics:null };
+  delete $('fold').dataset.key;
+  $('fold').replaceChildren();
   $('fName').value = '';
   $('fBDate').value = '1990-01-01'; $('fBTime').value = ''; $('geometric').checked=false; $('fold').hidden=true;
   $('fYear').value = new Date().getFullYear();
@@ -1003,9 +1052,10 @@ $('resetBtn').addEventListener('click', ()=>{
     posFn: day => ({ sun: rev(day*SUN_RATE), moon: rev(day*MOON_RATE) }),
     statusFn: (day, info) => {
       const gap = info.gap, ni = info.ni, tt = info.tt, sun = info.sun;
-      if (day < 0.4) return '✦ <b>Amāvasyā</b> - Sun and Moon in the same direction, angle 0°. The wedge is closed, the Moon invisible.';
-      if (Math.abs(gap-180) < 5) return '✦ <b>Pūrṇimā</b> - Moon opposite the Sun, fully lit. The wedge has opened to 180°.';
-      if (Math.abs(gap-90) < 4 || Math.abs(gap-270) < 4) return '✦ Half-lit - the angle is 90° or 270°, a quarter of the lunar month gone.';
+      if (gap < 1 || gap > 359) return '✦ <b>New moon</b> · The Sun and Moon line up on the wheel. The angle is close to 0°.';
+      if (Math.abs(gap-180) < 5) return '✦ <b>Full moon</b> · The Sun and Moon are on opposite sides of the wheel, about 180° apart.';
+      if (Math.abs(gap-270) < 4) return '✦ <b>Last quarter</b> · Near 270°, half the Moon’s face is lit. The lit part is shrinking.';
+      if (Math.abs(gap-90) < 4) return '✦ <b>First quarter</b> · Near 90°, half the Moon’s face is lit. The lit part is growing.';
       return `Day ${day.toFixed(1)} · Moon in ${NAK[ni][0]} · Sun in ${RASHI[Math.floor(sun/30)].en} · ${tt.paksha} ${tt.en}`;
     }
   });
@@ -1014,6 +1064,14 @@ $('resetBtn').addEventListener('click', ()=>{
 /* ══════════════ MAIN ══════════════ */
 let lastReport = { text:'', ics:null };
 $('castBtn').addEventListener('click', cast);
+
+let activeCast = null;
+function cancelCast(){
+  if (!activeCast) return;
+  $('castBtn').disabled = false;
+  $('castBtn').innerHTML = activeCast.button;
+  activeCast = null;
+}
 
 async function cast(){
   const btn = $('castBtn');
@@ -1026,23 +1084,29 @@ async function cast(){
   const bp = bd.split('-').map(Number), by = bp[0], bm = bp[1], bdd = bp[2];
   const tp = bt.split(':').map(Number), bh = tp[0], bmi = tp[1] || 0;
   const useCurr = $('fUseCurr').checked;
-  const year = parseInt($('fYear').value, 10) || new Date().getFullYear();
+  const year = Number($('fYear').value);
+  if (!Number.isInteger(year) || year < 1900 || year > 2200)
+    return showErr('Enter a whole target year from 1900 to 2200.');
+  if ($('fBDate').validity?.valid === false) return showErr('Choose a birth date from 1900 through today.');
 
   btn.disabled = true;
-  const oldHTML = btn.innerHTML;
+  const run = activeCast = { button:btn.innerHTML };
   btn.innerHTML = '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg> Reading the sky…';
 
   try{
     const B = await birthLoc.resolve('birth');
+    if (activeCast !== run) return;
     if (!B || B.lat === null || !validTz(B.tz)){
-      showErr(`Could not locate that birth place. Try a fuller name (city, region), pick it on the <b>map</b>, or switch to <b>coordinates</b>.`);
+      showErr(`Could not locate that birthplace. Try a fuller name (city, region), pick it on the <b>map</b>, or switch to <b>coordinates</b>.`);
       return;
     }
     const btz = B.tz;
     let C = B, ctz = btz, sameLoc = true;
     if (useCurr){
       const R2 = await currLoc.resolve('current');
-      if (R2 && R2.lat !== null && validTz(R2.tz) && (Math.abs(R2.lat-B.lat) > 1e-6 || Math.abs(R2.lon-B.lon) > 1e-6)){
+      if (activeCast !== run) return;
+      if (!R2 || !validTz(R2.tz)) return showErr('Check your current residence or turn off “Different from birthplace”.');
+      if (R2.tz !== btz || Math.abs(R2.lat-B.lat) > 1e-6 || Math.abs(R2.lon-B.lon) > 1e-6){
         C = R2; ctz = R2.tz; sameLoc = false;
       }
     }
@@ -1085,7 +1149,7 @@ async function cast(){
     const muh = muhurta(pvDay, pv.jd, B.lat, B.lon, natalMoonRashi);
 
     const bDay = vedicDay(birthMs, B.lat, B.lon, btz, h0);
-    if (!bDay){ showErr('Sunrise could not be computed at the birth place and date.'); return; }
+    if (!bDay){ showErr('Sunrise could not be computed at the birthplace and date.'); return; }
     const panBirth = panchangaAt(birthJd, bDay);
     const birthSun = [bDay.riseMs,bDay.setMs].map(ms=>fmtInTz(ms,btz,false)).join(' – ');
 
@@ -1112,10 +1176,11 @@ async function cast(){
       suns, moons, STEP
     });
   }catch(err){
+    if (activeCast !== run) return;
     console.error(err);
-    showErr('Calculation failed: ' + (err && err.message ? err.message : String(err)));
+    showErr('Calculation failed: ' + escapeText(err.message || err));
   }finally{
-    btn.disabled = false; btn.innerHTML = oldHTML;
+    if (activeCast === run) cancelCast();
   }
 }
 
@@ -1146,7 +1211,7 @@ function renderReport(R){
     <div class="kicker">Tithi Praveśa · ${year}</div>
     <div class="moment">${pvStr}</div>
     <div class="tithi">${devSpan(`${panB.tithi.paksha} ${panB.tithi.en}`, `${panB.tithi.pakDev} ${panB.tithi.dev}`)}</div>
-    <div class="tzline">${name} · born ${String(R.bdd).padStart(2,'0')}/${String(R.bm).padStart(2,'0')}/${R.by} at
+    <div class="tzline">${escapeText(name)} · born ${String(R.bdd).padStart(2,'0')}/${String(R.bm).padStart(2,'0')}/${R.by} at
       ${String(R.bh).padStart(2,'0')}:${String(R.bmi).padStart(2,'0')} ${btz} · the Sun stands again in
       ${RASHI[pv.r0].en}<span class="dev">${RASHI[pv.r0].dev}</span></div>
   </div>`;
@@ -1172,20 +1237,21 @@ function renderReport(R){
 
   html += `<div class="rep">
     <div class="rep-block">
-      <div class="rep-title">Places <span class="dev">स्थान</span></div>
-      ${row('Birth place', `${B.src.replace(/^birth:\s*/,'')}<small>${B.lat.toFixed(4)}, ${B.lon.toFixed(4)} · ${btz}</small>`)}
-      ${row('Residence', sameLoc ? `same as birth<small>${btz}</small>` : `${C.src.replace(/^current:\s*/,'')}<small>${C.lat.toFixed(4)}, ${C.lon.toFixed(4)} · ${ctz}</small>`)}
-      ${row('Praveśa · birth place', pvStr)}
+      <div class="rep-title">Places</div>
+      ${row('Birthplace', `${escapeText(B.src.replace(/^birth:\s*/,''))}<small>${B.lat.toFixed(4)}, ${B.lon.toFixed(4)} · ${btz}</small>`)}
+      ${row('Residence', sameLoc ? `same as birth<small>${btz}</small>` : `${escapeText(C.src.replace(/^current:\s*/,''))}<small>${C.lat.toFixed(4)}, ${C.lon.toFixed(4)} · ${ctz}</small>`)}
+      ${row('Praveśa · birthplace', pvStr)}
       ${!sameLoc ? row('Praveśa · residence', R.curStr || fmtInTz(pvMs, ctz)) : ''}
       ${row('Zone offset at birth', `UTC${R.bTzH >= 0 ? '+' : '−'}${fmtNum(Math.abs(R.bTzH))}`)}
       ${row('Weekday of praveśa', devSpan(panB.vara[0], panB.vara[1]))}
     </div>
     <div class="rep-block">
-      <div class="rep-title">Solar day &amp; longitudes <span class="dev">दिनमान</span></div>
+      <div class="rep-title">Solar day &amp; longitudes</div>
+      ${!sameLoc ? row('Solar day &amp; Muhūrta', 'Birthplace · ' + btz) : ''}
       ${row('Sunrise convention',convention)}
       ${row('Vedic date at Praveśa',solarLabel(R.pvDay,pvMs))}
       ${row('Sunrise → sunset', fmtRange(muh.sunrise, muh.sunset))}
-      ${row('Day length', `${Math.floor(muh.dayDur)}h ${Math.round((muh.dayDur%1)*60)}m`)}
+      ${row('Day length', durationLabel(muh.dayDur))}
       ${row('Tithi ends', fmtH(panB.tithiEndH))}
       ${row('Nakṣatra ends', fmtH(panB.nakEndH))}
       ${row('Yoga ends', fmtH(panB.yogaEndH))}
@@ -1197,12 +1263,12 @@ function renderReport(R){
 
   if (!sameLoc){
     const bD = fmtInTz(pvMs, btz).slice(0,11), cD = fmtInTz(pvMs, ctz).slice(0,11);
-    if (bD !== cD) html += `<div class="banner warn">⚠ The Praveśa falls on different calendar dates at the birth place and the residence.</div>`;
+    if (bD !== cD) html += `<div class="banner warn">⚠ The Praveśa falls on different calendar dates at the birthplace and the residence.</div>`;
   }
 
   html += `<div class="rep">
     <div class="rep-block">
-      <div class="rep-title">Birth chart basics <span class="dev">जन्मपत्रिका</span></div>
+      <div class="rep-title">Birth chart basics</div>
       ${row('Janma nakṣatra', devSpan(`${n0.en} · pāda ${n0.pada}`, n0.dev))}
       ${row('Vedic date at birth',solarLabel(R.bDay,R.birthMs))}
       ${row('Moon at birth',moonDetail)}
@@ -1214,7 +1280,7 @@ function renderReport(R){
       ${row('Ayanāṃśa', `Lahiri ${nat.ayan.toFixed(4)}°`)}
     </div>
     <div class="rep-block">
-      <div class="rep-title">Pañcāṅga at birth <span class="dev">जन्मकालिक पञ्चाङ्ग</span></div>
+      <div class="rep-title">Pañcāṅga at birth</div>
       ${row('Tithi', devSpan(`${t0.paksha} ${t0.en} (${(t0.frac*100).toFixed(0)}% elapsed)`, `${t0.pakDev} ${t0.dev}`))}
       ${row('Vāra', devSpan(panBirth.vara[0], panBirth.vara[1]))}
       ${row('Nakṣatra', devSpan(`${n0.en} pāda ${n0.pada}`, n0.dev))}
@@ -1249,7 +1315,7 @@ function renderReport(R){
 
   html += `<div class="rep">
     <div class="rep-block">
-      <div class="rep-title">Pañcāṅga at Praveśa <span class="dev">प्रवेश पञ्चाङ्ग</span></div>
+      <div class="rep-title">Pañcāṅga at Praveśa</div>
       ${row('Tithi', devSpan(`${panB.tithi.paksha} ${panB.tithi.en}`, `${panB.tithi.pakDev} ${panB.tithi.dev}`) + upto(panB.tithiEndH))}
       ${row('Vāra', devSpan(panB.vara[0], panB.vara[1]))}
       ${row('Nakṣatra', devSpan(`${panB.nak.en} · pāda ${panB.nak.pada}`, panB.nak.dev) + upto(panB.nakEndH))}
@@ -1261,7 +1327,7 @@ function renderReport(R){
           : `<span class="good">No</span><small>Moon in ${RASHI[muh.moonRasi].en}<span class="dev">${RASHI[muh.moonRasi].dev}</span></small>`)}
     </div>
     <div class="rep-block">
-      <div class="rep-title">Muhūrta &amp; auspiciousness <span class="dev">मुहूर्त</span></div>
+      <div class="rep-title">Muhūrta &amp; auspiciousness</div>
       ${row('Verdict', verdict(muh))}
       ${row('Rāhu kālam', mark(fmtRange(muh.rahu[0],muh.rahu[1]), muh.inRahu, false))}
       ${row('Gulika kālam', mark(fmtRange(muh.gulika[0],muh.gulika[1]), muh.inGulika, false))}
@@ -1277,6 +1343,7 @@ function renderReport(R){
     </div>
   </div>`;
 
+  if (!sameLoc) text.push(`    Solar day and Muhūrta · birthplace · ${btz}`);
   text.push(`    ── Muhurta / Auspiciousness ─────────────────────`);
   text.push(`    ${verdictPlain(muh)}`);
   text.push(`    Rahu Kalam       : ${fmtRange(muh.rahu[0],muh.rahu[1])}${muh.inRahu?' ⚠':''}`);
@@ -1293,7 +1360,7 @@ function renderReport(R){
 
   $('repBody').innerHTML = html;
   lastReport.text = text.join('\n');
-  lastReport.ics = { start: pvMs, summary:`Tithi Pravesha - ${name} (${panB.tithi.paksha} ${panB.tithi.en})` };
+  lastReport.ics = { year, start: pvMs, summary:`Tithi Pravesha - ${name} (${panB.tithi.paksha} ${panB.tithi.en})` };
 
   const natalGap = R.el0;
   makeSky($('skyA'), {
@@ -1309,9 +1376,9 @@ function renderReport(R){
       const sid = day > 20 && Math.abs(rev180(info.moon - nat.moon)) < 3;
       const syn = day > 20 && Math.abs(rev180(gap - natalGap)) < 2;
       if (day < 0.4) return `✦ <b>Birth sky</b> · ${pretty} · ${t0.paksha} ${t0.en} · Moon in ${n0.en} · Sun in ${RASHI[pv.r0].en}`;
-      if (sid && syn) return `✦ <b>Moon home AND birth tithi</b> - ${pretty} · a near-coincidence of both months`;
-      if (sid) return `✦ <b>Sidereal return (~27.3 d)</b> - ${pretty} · Moon back in ${n0.en}, the tithi has moved on`;
-      if (syn) return `✦ <b>Synodic return (~29.5 d)</b> - ${pretty} · the birth tithi is back, the Moon in a new mansion`;
+      if (sid && syn) return `✦ <b>${pretty}</b> · The Moon is near its birth position and its angle from the Sun is close to the birth angle.`;
+      if (sid) return `✦ <b>Sidereal return</b> · ${pretty} · The Moon is near its birth position among the stars.`;
+      if (syn) return `✦ <b>Synodic return</b> · ${pretty} · The Moon is back near its birth phase.`;
       return `${pretty} · Moon in ${NAK[ni][0]} · Sun in ${RASHI[Math.floor(sun/30)].en} · ${info.tt.paksha} ${info.tt.en}`;
     }
   });
@@ -1364,6 +1431,7 @@ function verdictPlain(m){
 
 $('copyBtn').addEventListener('click', ()=>{
   if (!lastReport.text) return;
+  if (!navigator.clipboard?.writeText) return toast('Copy blocked by the browser');
   navigator.clipboard.writeText(lastReport.text)
     .then(()=>toast('Report copied to clipboard'))
     .catch(()=>toast('Copy blocked by the browser'));
@@ -1388,7 +1456,7 @@ $('icsBtn').addEventListener('click', ()=>{
   const blob = new Blob([ics], { type:'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `tithi_pravesha_${$('fYear').value}.ics`;
+  a.download = `tithi_pravesha_${lastReport.ics.year}.ics`;
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
   toast('Calendar file downloaded');
