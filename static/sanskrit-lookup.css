@@ -16,6 +16,11 @@
     cursor: pointer;
     border-bottom: 1px dotted var(--gold-500);
 }
+/* Keep heading lookups available without underlining the title. */
+:is(h1, h2, h3, h4, h5, h6, [role="heading"], .dev-title, .subtitle,
+    .sec-title, .editor-title, .ref-title, .learn-title, .rep-title, .subhead) .lookup-term {
+    border-bottom: none;
+}
 .lookup-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
     border-bottom-color: var(--gold-700);
     -webkit-text-fill-color: var(--gold-700);
