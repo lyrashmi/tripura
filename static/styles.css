@@ -438,10 +438,8 @@ textarea[readonly] {
     cursor: default;
 }
 textarea.latin-font {
-    font-family: var(--font-latin);
     font-size: 1.28rem;
     line-height: 1.9;
-    letter-spacing: 0.015em;
 }
 textarea.dev-font,
 #verse:placeholder-shown {
@@ -2198,7 +2196,7 @@ input#searchInput::placeholder {
     font-weight: 100 900;
     font-display: swap;
 }
-.vedic-active textarea.latin-font, .vedic-tools [lang="sa-Latn"], .vedic-guide {
+textarea.latin-font, .vedic-tools [lang="sa-Latn"], .vedic-guide {
     font-family: 'Lipi Vedic', var(--font-dev);
     letter-spacing: normal;
 }

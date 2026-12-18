@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Devanāgarī ↔ IAST - Sanskrit Transliteration Tool">
 <title>Devanāgarī ↔ IAST - Sanskrit Transliteration Tool</title>
-<!--# set var="asset_version" value="314f1d2" -->
+<!--# set var="asset_version" value="8cb1c72-1" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -193,7 +193,6 @@ function updateTools(){
     buildRefGrid('vowelGrid', vowelData);
     buildRefGrid('consonantGrid', consonantData);
     const active = mode() !== 'standard';
-    document.querySelector('.main-panel').classList.toggle('vedic-active',active);
     document.getElementById('vedicBadge').textContent = active ? ' · '+mode() : '';
     document.getElementById('vedicHint').textContent = hints[mode()];
     document.getElementById('vedicTools').hidden = !active;
