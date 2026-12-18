@@ -1,0 +1,28 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {slugOf,clean,page,anchor} = require('../enrichment/page');
+test('case-sensitive Sanskrit keys remain separate at a shared URL',()=>{
+  const keys=['Sakti','sakTi','sakTI','sakti'];
+  assert.equal(new Set(keys.map(slugOf)).size,1);
+  const rows=keys.map(key=>({key,entries:[{body:'<span class="s">'+key+'</s> example'}],refs:[]}));
+  rows[0].refs=[['shs','39245','703-a','{#Sakti#} power & energy'],['wil','2','3','{#Sakti#} power & energy'],['ben','3','1','{#bad']];
+  const stats={sources:{},notes:0,pages:0,headwords:0}, review=[];
+  const html=page('sakti',rows,stats,new Set(keys),r=>review.push(r));
+  const terms=JSON.parse(html.split('ld+json">')[1].split('</script>')[0])['@graph'];
+  assert.deepEqual(terms.map(x=>x.alternateName[0]),keys);
+  for(const key of keys)assert.ok(html.includes('id="'+anchor(key)+'"'));
+  assert.equal(stats.notes,1);
+  assert.equal(stats.headwords,1);
+  assert.equal(review.length,1);
+  assert.equal((html.match(/power &amp; energy/g)||[]).length,1);
+  assert.match(html,/शक्ति/);
+  assert.match(html,/सक्ति/);
+});
+test('dictionary notation and corrections',()=>{
+  assert.equal(clean('{#BagaBakta#} {{misprint->correct||20200101|}}'),'bhagabhakta correct');
+  assert.equal(anchor('a|a'),'term-a_7Ca');
+});
+test('imported note markup stays inert',()=>{
+  const html=page('a',[{key:'a',entries:[{body:'letter'}],refs:[]}],{notes:0},new Set(),()=>{}, {a:[{tradition:'Test',text:'<script>alert(1)</script>',credit:'A',url:'https://example.com',license:'CC0'}]});
+  assert.ok(html.includes('&lt;script&gt;'));
+});

@@ -1,77 +1,81 @@
-const fs = require('fs');
-const path = require('path');
-const {convert, render} = require("./word-transliteration");
-
-const DICT = JSON.parse(fs.readFileSync('./dictionary.json', 'utf8'));
-const OUT = '/var/www/tripura/word'; // LIVE FOLDER - no more dist
-const BASE = 'https://tripura.io';
-fs.mkdirSync(OUT, { recursive: true });
-
-// Group by key1 so a, a (hom 1, hom 2) become one page
-const grouped = {};
-for (const e of DICT) {
-  const key = e.key1;
-  if (!key) continue;
-  if (!grouped[key]) grouped[key] = [];
-  grouped[key].push(e);
+const fs = require('node:fs');
+const {spawn,execFileSync} = require('node:child_process');
+const {createHash} = require('node:crypto');
+const {page,slugOf,shell,link} = require('./enrichment/page');
+process.chdir(__dirname);
+const base = '../tripura-data/';
+const check = process.argv.includes('--check');
+const preview = process.argv.includes('--preview');
+const out = base+(preview?'preview':'stage');
+const known = new Set(execFileSync('python3',['enrichment/index.py','keys'],{encoding:'utf8',maxBuffer:8000000}).trim().split('\n'));
+if(known.size!==194083) throw Error('Check dictionary size before publishing');
+const stats={sources:{},headwords:0,pages:0,notes:0,review:0};
+const extra=Object.create(null);
+if(fs.existsSync(base+'approved.jsonl')) {
+  for(const line of fs.readFileSync(base+'approved.jsonl','utf8').trim().split('\n').filter(Boolean)){
+    const row=JSON.parse(line);
+    if(!known.has(row.key)||!row.approved||!row.tradition||!row.text||!row.credit||!row.license||new URL(row.url).protocol!=='https:') throw Error('Invalid approved note');
+    (extra[row.key]??=[]).push(row);
+  }
 }
-
-const urls = [];
-
-for (const [key1, entries] of Object.entries(grouped)) {
-  const slug = key1.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-  const dir = path.join(OUT, slug);
-  fs.mkdirSync(dir, { recursive: true });
-
-  const {iast, deva} = convert(key1);
-  const {html: firstBody, description: combinedText} = render(entries);
-
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>${iast} (${deva}) - Sanskrit Meaning | Monier-Williams | Tripura</title>
-<meta name="description" content="${iast} (${deva}): ${combinedText.replace(/"/g, "'").slice(0,150)}">
-<link rel="canonical" href="${BASE}/word/${slug}/">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-<main style="font-family:serif;max-width:700px;margin:40px auto;padding:0 20px;line-height:1.6">
-<h1>${iast} <span style="color:#666">| ${deva} |</span> ${key1}</h1>
-<div>${firstBody}</div>
-<p style="margin-top:40px"><a href="/kosha">← Search all 286,525 words on Tripura Koṣa</a></p>
-</main>
-<script type="application/ld+json">
-{
-  "@context":"https://schema.org",
-  "@type":"DefinedTerm",
-  "name":"${iast}",
-  "alternateName":["${key1}", "${deva}"],
-  "description":${JSON.stringify(combinedText.slice(0,500))},
-  "inDefinedTermSet":"${BASE}/",
-  "url":"${BASE}/word/${slug}/"
+fs.mkdirSync(out+'/word',{recursive:true});
+const previous = fs.existsSync(out+'/hashes.json') ? JSON.parse(fs.readFileSync(out+'/hashes.json')) : {};
+const review=check ? {write(){},end(){}} : fs.createWriteStream(out+'/review.jsonl');
+const listings={}, hashes={}, maps=[];
+const prior=fs.existsSync(base+'live.json')?JSON.parse(fs.readFileSync(base+'live.json')):{};
+const today=new Date().toISOString().slice(0,10);
+function save(file,html){
+  const hash=createHash('sha256').update(html).digest('hex');
+  hashes[file]=[hash,prior[file]?.[0]===hash?prior[file][1]:today];
+  if(check) {
+    if(previous[file]?.[0]!==hash) throw Error('Non-reproducible output '+file);
+    return;
+  }
+  const target=out+'/'+file;
+  if(previous[file]?.[0]===hash && fs.existsSync(target)) return;
+  if(fs.existsSync(target)&&fs.readFileSync(target,'utf8')===html)return;
+  fs.writeFileSync(target+'.tmp',html,{mode:0o644});
+  fs.renameSync(target+'.tmp',target);
 }
-</script>
-</body>
-</html>`;
-
-  fs.writeFileSync(path.join(dir, 'index.html'), html);
-  urls.push(`${BASE}/word/${slug}/`);
+async function run(){
+  const proc=spawn('python3',['enrichment/index.py',preview?'preview':'stream'],{stdio:['ignore','pipe','inherit']});
+  const done=new Promise(resolve=>proc.on('close',resolve));
+  let n=0,total=0;
+  for await(const line of require('node:readline').createInterface({input:proc.stdout})){
+    const [slug,rows]=JSON.parse(line);
+    if(!/^[a-z][a-z-]*$/.test(slug)||rows.some(r=>slugOf(r.key)!==slug))throw Error(slug);
+    const html=page(slug,rows,stats,known,row=>{review.write(JSON.stringify(row)+'\n');stats.review++;},extra);
+    const file='word/'+slug+'/index.html';
+    if(!check && (!previous[file] || !fs.existsSync(out+'/word/'+slug))) fs.mkdirSync(out+'/word/'+slug,{recursive:true});
+    save(file,html);
+    maps.push('<url><loc>https://tripura.io/word/'+slug+'/</loc><lastmod>'+hashes[file][1]+'</lastmod></url>');
+    (listings[slug[0]]??=[]).push(...rows.map(r=>'<li>'+link(r.key)+'</li>'));
+    total+=rows.length;
+    if(++n%20000===0)console.log(n);
+  }
+  review.end();
+  if(await done || n!==(preview?100:176833)||(!preview&&total!==known.size))throw Error('Incomplete build '+n);
+  const links=[];
+  for(const [letter,items] of Object.entries(listings)){
+    const title='Sanskrit words · '+letter.toUpperCase()+' · '+items.length;
+    const file='word/'+letter+'.html';
+    save(file,shell(title,'https://tripura.io/'+file,title,'<h1>'+title+'</h1><ul>'+items.join('\n')+'</ul>'));
+    links.push('<li><a href="/'+file+'">'+letter.toUpperCase()+'</a> · '+items.length+'</li>');
+  }
+  save('word/index.html',shell('Sanskrit dictionary','https://tripura.io/word/','Browse Sanskrit headwords','<h1>Browse Sanskrit words</h1><ul>'+links.join('')+'</ul>'));
+  const xml=(tag,body)=>'<?xml version="1.0" encoding="UTF-8"?>\n<'+tag+' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+body+'\n</'+tag+'>';
+  const index=['sitemap-static.xml'];
+  for(let i=0;i<n;i+=10000){
+    const file='sitemap-'+i/10000+'.xml';
+    index.push(file);
+    save(file,xml('urlset',maps.slice(i,i+10000).join('\n')));
+  }
+  const staticMap=fs.readFileSync('sitemap-static.xml','utf8').replace(/https:\/\/tripura.io\/word(\/[a-z])?<\/loc>/g,(_,s)=>'https://tripura.io/word'+(s?s+'.html':'/')+'</loc>');
+  save('sitemap-static.xml',staticMap);
+  save('sitemap.xml',xml('sitemapindex',index.map(f=>'<sitemap><loc>https://tripura.io/'+f+'</loc></sitemap>').join('\n')));
+  if(check) return console.log('Reproduced',Object.keys(hashes).length,'files');
+  fs.writeFileSync(out+'/hashes.json',JSON.stringify(hashes));
+  fs.writeFileSync(out+'/stats.json',JSON.stringify(stats));
+  console.log(n,total,stats);
 }
-
-console.log(`Built ${urls.length} unique headwords from ${DICT.length} entries`);
-
-// sitemaps 10k each - now in root of tripura
-const CHUNK = 10000;
-let sitemapIndex = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
-for(let i=0; i<urls.length; i+=CHUNK){
-  const chunk = urls.slice(i, i+CHUNK);
-  const n = Math.floor(i/CHUNK);
-  const name = `sitemap-${n}.xml`;
-  const content = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${chunk.map(u=>` <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>`;
-  fs.writeFileSync(`/var/www/tripura/${name}`, content);
-  sitemapIndex += ` <sitemap><loc>${BASE}/${name}</loc></sitemap>\n`;
-}
-sitemapIndex += `</sitemapindex>`;
-fs.writeFileSync('/var/www/tripura/sitemap.xml', sitemapIndex);
-console.log('Sitemaps done');
+run().catch(e=>{console.error(e);process.exit(1);});

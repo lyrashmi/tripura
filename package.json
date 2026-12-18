@@ -1,0 +1,23 @@
+{
+  "name": "tripura",
+  "version": "1.0.0",
+  "main": "build-seo.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "enrich:fetch": "python3 enrichment/index.py fetch",
+    "enrich:parse": "python3 enrichment/index.py parse",
+    "enrich:match": "python3 enrichment/index.py match",
+    "enrich:preview": "node --max-old-space-size=360 build-seo.js --preview",
+    "enrich:build": "node --max-old-space-size=360 build-seo.js",
+    "enrich:verify": "python3 enrichment/release.py verify",
+    "enrich:publish": "python3 enrichment/release.py publish",
+    "enrich:import": "python3 enrichment/import.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@sanskrit-coders/sanscript": "^1.2.8"
+  }
+}
