@@ -225,16 +225,18 @@ const RASHI = [
   {en:'Dhanu',dev:'धनु',w:'Sagittarius'},    {en:'Makara',dev:'मकर',w:'Capricorn'},
   {en:'Kumbha',dev:'कुम्भ',w:'Aquarius'},    {en:'Mīna',dev:'मीन',w:'Pisces'}
 ];
-const RGLYPH = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+// Noto 2D SVG filenames use the base code point without variation selectors.
+const wheelIconUrl = code => `/static/img/wheel-emojis/emoji_u${code.toString(16)}.svg`;
+const ARIES = 0x2648;
 
 const NAK = [
-  ['Ashwinī','अश्विनी','🐎'],['Bharaṇī','भरणी','🔻'],['Kṛttikā','कृत्तिका','🔪'],['Rohiṇī','रोहिणी','🛞'],
-  ['Mṛgashīrā','मृगशिरा','🦌'],['Ārdrā','आर्द्रा','💧'],['Punarvasu','पुनर्वसु','🏹'],['Pushya','पुष्य','🌸'],
-  ['Āshleshā','आश्लेषा','🐍'],['Maghā','मघा','👑'],['Pūrva Phalgunī','पूर्वफल्गुनी','🛏️'],['Uttara Phalgunī','उत्तरफल्गुनी','🛏️'],
-  ['Hasta','हस्त','✋'],['Chitrā','चित्रा','💎'],['Swātī','स्वाती','🌿'],['Vishākhā','विशाखा','⛩️'],
-  ['Anurādhā','अनुराधा','🪷'],['Jyeshṭhā','ज्येष्ठा','🧿'],['Mūla','मूल','🌱'],['Pūrva Ashāḍhā','पूर्वाषाढा','🌊'],
-  ['Uttara Ashāḍhā','उत्तराषाढा','🐘'],['Shravaṇa','श्रवण','👂'],['Dhaniṣṭhā','धनिष्ठा','🥁'],['Shatabhishā','शतभिषा','⭕'],
-  ['Pūrva Bhādrapadā','पूर्वभाद्रपदा','⚔️'],['Uttara Bhādrapadā','उत्तरभाद्रपदा','🐉'],['Revatī','रेवती','🐟']
+  ['Ashwinī','अश्विनी',0x1f40e],['Bharaṇī','भरणी',0x1f53b],['Kṛttikā','कृत्तिका',0x1f52a],['Rohiṇī','रोहिणी',0x1f6de],
+  ['Mṛgashīrā','मृगशिरा',0x1f98c],['Ārdrā','आर्द्रा',0x1f4a7],['Punarvasu','पुनर्वसु',0x1f3f9],['Pushya','पुष्य',0x1f338],
+  ['Āshleshā','आश्लेषा',0x1f40d],['Maghā','मघा',0x1f451],['Pūrva Phalgunī','पूर्वफल्गुनी',0x1f6cf],['Uttara Phalgunī','उत्तरफल्गुनी',0x1f6cf],
+  ['Hasta','हस्त',0x270b],['Chitrā','चित्रा',0x1f48e],['Swātī','स्वाती',0x1f33f],['Vishākhā','विशाखा',0x26e9],
+  ['Anurādhā','अनुराधा',0x1fab7],['Jyeshṭhā','ज्येष्ठा',0x1f9ff],['Mūla','मूल',0x1f331],['Pūrva Ashāḍhā','पूर्वाषाढा',0x1f30a],
+  ['Uttara Ashāḍhā','उत्तराषाढा',0x1f418],['Shravaṇa','श्रवण',0x1f442],['Dhaniṣṭhā','धनिष्ठा',0x1f941],['Shatabhishā','शतभिषा',0x2b55],
+  ['Pūrva Bhādrapadā','पूर्वभाद्रपदा',0x2694],['Uttara Bhādrapadā','उत्तरभाद्रपदा',0x1f409],['Revatī','रेवती',0x1f41f]
 ];
 const TITHI = [
   ['Pratipad','प्रतिपदा'],['Dwitiyā','द्वितीया'],['Tṛtīyā','तृतीया'],['Chaturthī','चतुर्थी'],['Pañchamī','पञ्चमी'],
@@ -363,7 +365,7 @@ function tithiOf(el){
 function nakOf(moonLon){
   const W = 360/27, i = Math.floor(moonLon/W) % 27;
   const pada = Math.floor((moonLon % W)/(360/108)) + 1;
-  return { i, pada, en:NAK[i][0], dev:NAK[i][1], glyph:NAK[i][2] };
+  return { i, pada, en:NAK[i][0], dev:NAK[i][1], icon:NAK[i][2] };
 }
 function karanaOf(el){
   const k = Math.floor(el/6) % 60;
@@ -863,6 +865,24 @@ function makeSky(container, opts){
     const t=el('text',{x,y,'font-size':size,fill,'text-anchor':anchor||'middle','font-family':fam||'Georgia, "EB Garamond", serif'},p);
     t.textContent=s; return t;
   }
+  // Fedora Noto COLRv1 maps the 128-unit SVG square to 1.2 em.
+  // Its centre is 352 units above the baseline in a 1024-unit em.
+  const iconSize = em => 1.2 * em;
+  const iconTop = em => -(352 / 1024 + 0.6) * em;
+  function setIcon(image, code){
+    const url = wheelIconUrl(code);
+    image.setAttribute('href', url);
+    image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
+  }
+  function icon(x, baseline, em, code, name, parent){
+    const size = iconSize(em);
+    const image = el('image', {
+      x:x-size/2, y:baseline+iconTop(em), width:size, height:size,
+      preserveAspectRatio:'xMidYMid meet', 'aria-label':name
+    }, parent);
+    setIcon(image, code);
+    return image;
+  }
   const pt = (lon,r) => { const a=(180-lon)*D2R; return [CX+r*Math.cos(a), CY-r*Math.sin(a)]; };
   function band(L0,W,r1,r2){
     const p1=pt(L0,r1),p2=pt(L0+W,r1),p3=pt(L0+W,r2),p4=pt(L0,r2);
@@ -881,7 +901,7 @@ function makeSky(container, opts){
   for (let i=0;i<12;i++){
     const a1=pt(i*30,86), a2=pt(i*30,96);
     el('line',{x1:a1[0],y1:a1[1],x2:a2[0],y2:a2[1],stroke:'rgba(168,125,21,.30)','stroke-width':.7});
-    const g=pt(i*30+15,91); txt(g[0],g[1]+2.2,RGLYPH[i],6.4,'#8a6512');
+    const g=pt(i*30+15,91); icon(g[0],g[1]+2.2,6.4,ARIES+i,RASHI[i].en);
     const t2=pt(i*30+15,102); txt(t2[0],t2[1]+2,RASHI[i].en,4.2,'#9c8d6f');
   }
   el('circle',{cx:CX,cy:CY,r:68,fill:'none',stroke:'rgba(168,125,21,.28)','stroke-width':.5});
@@ -890,7 +910,7 @@ function makeSky(container, opts){
     const W = 360/27;
     const a1=pt(i*W,68), a2=pt(i*W,80);
     el('line',{x1:a1[0],y1:a1[1],x2:a2[0],y2:a2[1],stroke:'rgba(168,125,21,.22)','stroke-width':.5});
-    const g=pt(i*W+W/2,74); txt(g[0],g[1]+1.8,NAK[i][2],4.6,'#a87d15');
+    const g=pt(i*W+W/2,74); icon(g[0],g[1]+1.8,4.6,NAK[i][2],NAK[i][0]);
   }
   el('circle',{cx:CX,cy:CY,r:44,fill:'none',stroke:'rgba(168,125,21,.16)','stroke-width':.5});
 
@@ -906,7 +926,18 @@ function makeSky(container, opts){
   }
 
   const nakBand = el('path',{fill:'rgba(212,175,55,.18)',stroke:'#c9971f','stroke-width':.6});
-  const nakLbl  = txt(0,0,'',4.6,'#8a6512');
+  const nakGroup = el('g',{});
+  const labelSize = 4.6;
+  const labelGap = 1.2;
+  const nakIcon = icon(0,0,labelSize,NAK[0][2],NAK[0][0],nakGroup);
+  const nakLbl = txt((iconSize(labelSize)+labelGap)/2,0,'',labelSize,'#8a6512','middle',nakGroup);
+  function alignLabel(){
+    // Measure again when the hidden Learn tab opens or its font loads.
+    const width = nakLbl.getComputedTextLength();
+    nakIcon.setAttribute('x',-iconSize(labelSize)-(width+labelGap)/2);
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(alignLabel).observe(nakLbl);
+  let currentNak = -1;
   const wedge   = el('path',{fill:'rgba(180,86,47,.13)',stroke:'#b4562f','stroke-width':1.1});
   const degLbl  = txt(CX,CY-8,'',7.4,'#b4562f');
   const tLbl    = txt(CX,CY+2,'',4.6,'#3b3020');
@@ -937,10 +968,16 @@ function makeSky(container, opts){
     const mb=pt(moon,52);
     moonG.setAttribute('transform',`translate(${mb[0]},${mb[1]}) rotate(${sun-180})`);
     const W=360/27, ni=Math.floor(moon/W)%27;
-    nakBand.setAttribute('d',band(ni*W,W,68,80));
-    const nl=pt(ni*W+W/2,60);
-    nakLbl.setAttribute('x',nl[0]); nakLbl.setAttribute('y',nl[1]+1.5);
-    nakLbl.textContent = `${NAK[ni][2]} ${NAK[ni][0]}`;
+    if (ni !== currentNak){
+      currentNak = ni;
+      nakBand.setAttribute('d',band(ni*W,W,68,80));
+      const nl=pt(ni*W+W/2,60);
+      nakGroup.setAttribute('transform',`translate(${nl[0]},${nl[1]+1.5})`);
+      setIcon(nakIcon,NAK[ni][2]);
+      nakIcon.setAttribute('aria-label',NAK[ni][0]);
+      nakLbl.textContent = NAK[ni][0];
+      alignLabel();
+    }
     const wa=pt(sun,26), wb=pt(moon,26);
     wedge.setAttribute('d',`M ${CX} ${CY} L ${wa[0]} ${wa[1]} A 26 26 0 ${gap>180?1:0} 0 ${wb[0]} ${wb[1]} Z`);
     degLbl.textContent = gap.toFixed(1)+'°';
@@ -1287,7 +1324,7 @@ function renderReport(R){
       ${row('Yoga', devSpan(y0.en, y0.dev))}
       ${row('Karaṇa', devSpan(k0.en, k0.dev))}
       ${row('Sunrise / sunset', R.birthSun)}
-      ${row('Moon mansion', `${n0.glyph} ${(360/27).toFixed(2)}° wide`)}
+      ${row('Moon mansion', `<img src="${wheelIconUrl(n0.icon)}" alt="${n0.en}" style="width:1.2em;height:1.2em;vertical-align:middle"> ${(360/27).toFixed(2)}° wide`)}
     </div>
   </div>`;
 

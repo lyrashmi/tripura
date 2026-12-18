@@ -178,3 +178,42 @@ test('coordinates wait for the latest timezone and respect overrides and reset',
   assert.equal(zone.value,india);
   assert.equal(await loc.resolve('birth'),null);
 });
+
+test('both wheels use local Noto artwork for every ring and moving label',()=>{
+  const signs=Array.from('♈♉♊♋♌♍♎♏♐♑♒♓');
+  const mansions=Array.from('🐎🔻🔪🛞🦌💧🏹🌸🐍👑🛏🛏✋💎🌿⛩🪷🧿🌱🌊🐘👂🥁⭕⚔🐉🐟');
+  const url=ch=>'/static/img/wheel-emojis/emoji_u'+ch.codePointAt(0).toString(16)+'.svg';
+  const paths=[...signs,...mansions].map(url);
+  assert.equal(new Set(paths).size,38);
+  for (const path of new Set(paths)){
+    const svg=fs.readFileSync(__dirname+'/..'+path,'utf8');
+    assert.match(svg,/<svg\b[^>]*viewBox="0 0 128 128"/);
+    assert.doesNotMatch(svg,/<(script|image|text)\b/i);
+  }
+
+  const images=[], labels=[];
+  function element(tag){
+    const node={appendChild(){},addEventListener(){},getComputedTextLength(){return 20;},
+      setAttribute(k,v){this[k]=v;}, setAttributeNS(_,k,v){this[k]=v;}};
+    if(tag==='image') images.push(node);
+    if(tag==='text') labels.push(node);
+    return node;
+  }
+  const makeSky=vm.runInNewContext(source.split('function findCity')[0]+
+    source.slice(source.indexOf('let skyUid'),source.indexOf('let map = null'))+'\nmakeSky',
+    {document:{createElementNS:(_,tag)=>element(tag)}});
+  for(const natal of [undefined,{sun:12,moon:80}]){
+    images.length=labels.length=0;
+    const wheel=makeSky({querySelector:element},{
+      natal,posFn:i=>({sun:0,moon:(i+0.5)*360/27}),statusFn:()=>''
+    });
+    assert.equal(images.length,40);
+    assert.deepEqual(images.slice(0,39).map(img=>img.href),paths);
+    for(const [i,ch] of mansions.entries()){
+      wheel.render(i);
+      assert.equal(images[39].href,url(ch));
+      assert.equal(images[39]['xlink:href'],url(ch));
+      for(const label of labels) assert.doesNotMatch(label.textContent,/\p{Extended_Pictographic}/u);
+    }
+  }
+});
