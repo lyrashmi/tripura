@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Devanāgarī ↔ IAST - Sanskrit Transliteration Tool">
 <title>Devanāgarī ↔ IAST - Sanskrit Transliteration Tool</title>
-<!--# set var="asset_version" value="lipi-8cb1c72-2" -->
+<!--# set var="asset_version" value="ui-13" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -23,7 +23,7 @@
         <div class="ornament" aria-hidden="true">
             <span class="rule"></span><span class="gem"></span><span class="rule"></span>
         </div>
-        <p class="subtitle">Sanskrit Transliteration Tool</p>
+        <p class="subtitle">Sanskrit Transliteration</p>
     </header>
 
     <div class="panel main-panel">
@@ -62,7 +62,7 @@
             <div class="editor-col">
                 <div class="editor-header">
                     <span class="editor-title" id="fromTitle">Input · Devanāgarī</span>
-                    <button class="icon-btn" id="pasteBtn" title="Paste from clipboard">
+                    <button class="icon-btn" id="pasteBtn" aria-label="Paste from clipboard" title="Paste from clipboard">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
                             <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
@@ -75,7 +75,7 @@
             <div class="editor-col">
                 <div class="editor-header">
                     <span class="editor-title" id="toTitle">Output · IAST</span>
-                    <button class="icon-btn" id="copyBtn" title="Copy output">
+                    <button class="icon-btn" id="copyBtn" aria-label="Copy output" title="Copy output">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                             <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
@@ -103,7 +103,7 @@
                 </svg>
                 Reference Chart
             </span>
-            <span class="ref-arrow" id="refArrow" aria-hidden="true">▼</span>
+            <span class="fold-arrow" aria-hidden="true"></span>
         </button>
         <div class="ref-content" id="refContent">
             <div class="ref-section">
@@ -166,7 +166,6 @@ const pasteBtn   = document.getElementById('pasteBtn');
 const toast      = document.getElementById('toast');
 const refToggle  = document.getElementById('refToggle');
 const refContent = document.getElementById('refContent');
-const refArrow   = document.getElementById('refArrow');
 
 function applyFonts() {
     if (direction === 'devToIast') {
@@ -269,7 +268,6 @@ pasteBtn.addEventListener('click', () => {
 
 refToggle.addEventListener('click', () => {
     refToggle.setAttribute('aria-expanded',String(refContent.classList.toggle('open')));
-    refArrow.classList.toggle('open');
 });
 
 /* ---------- Reference chart ---------- */

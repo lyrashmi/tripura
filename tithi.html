@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Tithi Praveśa - Vedic Lunar Birthday Calculator, Pañcāṅga, Muhūrta & more">
 <title>Tithi Praveśa - Vedic Lunar Birthday Calculator</title>
-<!--# set var="asset_version" value="1.0.2" -->
+<!--# set var="asset_version" value="ui-13" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -199,12 +199,12 @@
     </div>
 
     <div class="panel pad-sm" style="animation:rise .6s ease .1s both;">
-      <div class="fold-head" id="foldHead">
+      <div class="fold-head" id="foldHead" role="button" tabindex="0" aria-controls="foldBody" aria-expanded="true">
         <span class="fold-title" data-heading>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           Understanding your Pañcāṅga
         </span>
-        <span class="fold-arrow open" id="foldArrow">▼</span>
+        <span class="fold-arrow" id="foldArrow" aria-hidden="true"></span>
       </div>
       <div class="fold-body open" id="foldBody">
 
@@ -278,7 +278,7 @@
       <span class="coords" id="mapCoords">-</span>
       <span style="display:flex;gap:10px;flex-wrap:wrap;">
         <button class="btn-ghost" id="mapSearch" type="button">Search a city…</button>
-        <button class="btn-primary" id="mapUse" type="button" style="padding:10px 24px;font-size:.95rem;">Use this place</button>
+        <button class="btn-primary compact" id="mapUse" type="button">Use this place</button>
       </span>
     </div>
   </div>
@@ -286,7 +286,7 @@
 <datalist id="cityList"></datalist>
 
 <!-- Generic UI Logic (Tabs, Folds) -->
-<script src="/static/ui-logic.js"></script>
+<script src="/static/ui-logic.js?v=3"></script>
 
 <!-- Core Astronomy Engine -->
 <script>

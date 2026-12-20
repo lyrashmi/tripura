@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Identify Sanskrit metres in Devanāgarī or IAST.">
 <title>Chandas - Sanskrit Poetic Metre</title>
-<!--# set var="asset_version" value="1.0.13" -->
+<!--# set var="asset_version" value="ui-14" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -36,12 +36,17 @@
         <section class="panel">
             <div class="ch-row">
                 <label class="editor-title" for="verse">Sanskrit verse</label>
-                <button id="paste">Paste</button>
+                <button class="icon-btn" id="paste" aria-label="Paste from clipboard" title="Paste from clipboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                </svg>
+            </button>
             </div>
             <textarea id="verse" spellcheck="false" placeholder="Enter Devanāgarī or IAST…"></textarea>
             <div class="ch-row">
                 <span id="count" aria-live="polite"></span>
-                <button id="clear">Clear</button>
+                <button class="clear-btn" id="clear">Clear</button>
             </div>
             <div class="ch-row examples" id="examples">e.g.</div>
         </section>
@@ -56,7 +61,7 @@
                     <span class="track"><span class="knob"></span></span>
                     <span class="lbl">Detailed analysis</span>
                 </label>
-                <button id="copy" disabled>Copy analysis</button>
+                <button class="clear-btn" id="copy" disabled>Copy analysis</button>
             </div>
             <label id="speakerOption" hidden><input type="checkbox" id="includeSpeakers"> Include speaker headings in the syllable count</label>
             <div class="ch-legend" id="legend"></div>
@@ -76,7 +81,7 @@
             <p id="quarterInfo" aria-live="polite"></p>
             <h3>What are gaṇas?</h3>
             <p>A <b>gaṇa</b> is a group of three syllables. Select a pattern to see its three syllables in the memory aid. In Anuṣṭubh, pay special attention to syllables 5–7. The first and third pādas can use alternative patterns called <b>vipulās</b>.</p>
-            <div id="lessonMemory" lang="sa"></div>
+            <div id="lessonMemory" data-no-lookup lang="sa"></div>
             <div id="lessonGroups" class="ch-row"></div>
             <h3>Where should I pause?</h3>
             <p>A pause within a pāda is called a <b>yati</b>. In this example from Kālidāsa’s Meghadūta, pause after syllables 4 and 10.</p>
@@ -85,7 +90,7 @@
         </details>
     </div>
     <div id="tabSecond" class="hidden">
-        <div class="ch-legend">12 metres　 ·　 8–19 syllables per pāda　 ·　 8 gaṇas</div>
+        <div class="ch-legend" data-no-lookup>12&nbsp;metres · 8–19&nbsp;syllables per&nbsp;pāda · 8&nbsp;gaṇas</div>
         <div class="library">
             <nav class="panel" id="catalogue" aria-label="Metres"></nav>
             <select id="mobileMetre" aria-label="Choose a metre"></select>
@@ -94,7 +99,7 @@
         <details class="panel" id="mnemonic" open>
             <summary>Gaṇas · The eight groups of three</summary>
             <p>A gaṇa is a group of three syllables. The phrase below helps you remember all eight patterns. Select a gaṇa to highlight it here and in the metre above.</p>
-            <div id="memory" lang="sa"></div>
+            <div id="memory" data-no-lookup lang="sa"></div>
             <div class="ch-row" id="groups"></div>
             <p id="groupNote" aria-live="polite"></p>
         </details>
@@ -110,6 +115,6 @@
 <!--# include virtual="/static/chandas-guide.js" -->
 <!--# include virtual="/static/chandas-ui.js" -->
 </script>
-<script src="/static/ui-logic.js"></script>
+<script src="/static/ui-logic.js?v=3"></script>
 </body>
 </html>

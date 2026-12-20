@@ -17,6 +17,7 @@
     }
     function heading(parent,m){
         const group=add(parent,'hgroup','');
+        group.setAttribute("data-no-lookup","");
         add(group,'p',m.dev,'ch-dev').lang='sa';
         add(group,'h2',m.name);
     }
@@ -290,6 +291,9 @@
         $('mobileMetre').value=m.name;
         for(const el of $('catalogue').children) el.setAttribute('aria-pressed',el.textContent===m.name);
         heading(box,m);
+        const ornament=add(box,"div","","ornament");
+        ornament.setAttribute("aria-hidden","true");
+        for(const cls of ["rule","gem","rule"]) add(ornament,"span","",cls);
         const kind=!m.groups?'Śloka':m.patterns.length>1?'Two patterns':'Same pattern in each pāda';
         add(box,'p',kind+' · '+m.size+' syllables per pāda');
         add(box,'p',m.description);

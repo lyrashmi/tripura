@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tabSecond.classList.toggle('hidden', isFirst);
       
       // Smooth scroll to top of page
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
 
     tabBtnFirst.addEventListener('click', () => switchTab('first'));
@@ -42,9 +42,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const foldArrow = $('foldArrow');
 
   if (foldHead && foldBody && foldArrow) {
+    foldHead.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        foldHead.click();
+      }
+    });
     foldHead.addEventListener('click', () => {
-      foldBody.classList.toggle('open');
-      foldArrow.classList.toggle('open');
+      foldHead.setAttribute('aria-expanded', String(foldBody.classList.toggle('open')));
     });
   }
 

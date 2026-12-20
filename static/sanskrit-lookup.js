@@ -53,6 +53,11 @@ if (typeof document!=='undefined') (() => {
         'textarea','summary','code','pre','[contenteditable]','[role="button"]','[role="tooltip"]',
         '[data-meaning]','[data-no-lookup]','.ref-grid','.fold-head','.direction-bar','.toast','footer','.editor-header',
         '.entry-body .ab','.entry-body .ls','.entry-body .lex','.entry-body .lang',
+        ...(body.querySelector('.brand-wrap') ? [
+            'h1','h2','h3','h4','[data-heading]','.subtitle','.sec-title','.subhead',
+            '.tool-card','.sutra-stats','#sutra-list','#sutra-gloss','.sky-stat','.sky-controls',
+            '.row .k','.ch-legend','.ch-caption','.weight-row','.beats','.pc-tag','.char-count','.forms-status','[role="status"]'
+        ] : []),
         '#mwTip','#lookupPopup','.lookup-term'
     ].join(',');
     const context = 'article[id^="term-"] h1,[lang="sa"],[lang^="sa-"],.entry-body .s,.hw,.forms-source,.forms-reading strong,#formsResults h2';

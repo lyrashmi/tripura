@@ -1228,7 +1228,7 @@ function renderReport(R){
   const text = [];
 
   let html = `
-  <div class="hero">
+  <div class="hero" data-no-lookup>
     <div class="kicker">Tithi Praveśa · ${year}</div>
     <div class="moment">${pvStr}</div>
     <div class="tithi">${devSpan(`${panB.tithi.paksha} ${panB.tithi.en}`, `${panB.tithi.pakDev} ${panB.tithi.dev}`)}</div>
