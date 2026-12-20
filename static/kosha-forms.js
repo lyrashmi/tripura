@@ -134,10 +134,23 @@
         const heading = add(results,'hgroup');
         add(heading,'p',source,'source');
         add(heading,'h2',split(paths[0]));
+        if (!ready && !loadingDictionary) {
+            const download = add(results,'button','Load dictionary meanings (91 MiB)');
+            download.className = 'chip';
+            download.onclick = ()=>{
+                download.disabled = true;
+                download.textContent = 'Loading dictionary…';
+                loadDictionary();
+            };
+        }
         showPath(results,paths[0]);
         for (const path of paths.slice(1)) lazy(results,'Alternative · '+split(path),'alt',node=>showPath(node,path));
     }
     document.addEventListener('lexiconready',render);
+    document.addEventListener('lexiconerror',()=>{
+        render();
+        if (paths?.length) status.textContent = 'Reconnect to load dictionary meanings. Grammar readings are available below.';
+    });
 
     function stop() {
         worker?.terminate();
@@ -147,13 +160,13 @@
     }
     function failed() {
         stop();
-        status.textContent = 'Could not load or run the analyser. Check your connection and try again in a current browser.';
+        status.textContent = 'Connect to download the grammar data, then press Analyse to retry.';
     }
     function prepare() {
         if (worker) return;
         status.textContent = 'Loading Sanskrit forms (11 MiB)…';
         try {
-            const current = new Worker('/static/kosha-worker.js?v=1');
+            const current = new Worker('/static/kosha-worker.js?v=2');
             worker = current;
             current.onerror = () => { if (worker===current) failed(); };
             current.onmessage = ({data})=>{

@@ -114,7 +114,7 @@ test('worker loads only static assets, accepts early requests and reports fetch 
         });
         vm.runInContext(read('kosha-worker.js').toString(),ctx);
         await ctx.onmessage({data:{text:'रामस्य'}});
-        assert.deepEqual(urls,['/static/transliteration-engine.js','/static/kosha-morphology.js?v=1','/static/morphology/forms-v1.bin']);
+        assert.deepEqual(urls,['/static/offline-data.js?v=1','/static/transliteration-engine.js','/static/kosha-morphology.js?v=1','/static/morphology/forms-v1.bin']);
         return messages;
     }
     const [ready,result] = await run(true);

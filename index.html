@@ -36,11 +36,46 @@
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
 
+<script defer src="/static/install.js?v=2"></script>
+<style>
+.page-home .brand-wrap {
+    display: flex; align-items: center; gap: clamp(10px, 3vw, 22px);
+    position: relative; z-index: 2; padding-top: 24px;
+}
+.page-home .brand { margin-right: auto; }
+.page-home .theme-toggle { position: static; flex-shrink: 0; }
+#install { flex: none; }
+@media (display-mode: standalone) { #install { display: none; } }
+#installButton {
+    display: inline-flex; gap: 8px; align-items: center; min-height: 44px;
+    background: none; border: 0; cursor: pointer; color: var(--gold-700);
+    font: 500 1.05rem var(--font-latin);
+}
+#installButton:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+#installHelp {
+    position: absolute; right: 24px; top: calc(100% + 8px);
+    width: min(22rem, 100% - 48px); padding: 14px 18px;
+    background: var(--card-bg); color: var(--ink-soft); line-height: 1.6;
+    border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-card);
+}
+@media (max-width: 380px) {
+    #installButton { font-size: .96rem; gap: 5px; }
+    .page-home .brand-wrap { gap: 8px; padding-inline: 12px; }
+}
+@media (max-width: 310px) { #installButton { max-width: 5.4rem; } }
+</style>
 </head>
 
 <body class="page-home">
 
 <!--# include virtual="/includes/brand.html" -->
+    <div id="install" hidden data-no-lookup>
+        <button type="button" id="installButton" aria-controls="installHelp" aria-expanded="false">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            <span class="install-label">Install Tripura</span>
+        </button>
+        <p id="installHelp" hidden role="status"></p>
+    </div>
 <main>
 <div class="container">
     <section class="hero">
@@ -83,6 +118,7 @@
             <span class="tool-cta">Open Tithi</span>
         </a>
     </div>
+
 </div>
 <!--# set var="footer_text" value="tripura.io" -->
 <!--# include virtual="/includes/footer.html" -->

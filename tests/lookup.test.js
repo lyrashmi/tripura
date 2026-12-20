@@ -55,7 +55,7 @@ test('Original Forms groups both title lines separately from the readings',()=>{
     const js = read('static/kosha-forms.js');
     const results = {replaceChildren(){ this.children=[]; }, append(node){ this.children.push(node); }};
     const ui = {
-        results, source:'वागर्थाविव', paths:[[{form:'vAk'},{kind:'word',form:'arTA'},{kind:'word',form:'Aviva'}]],
+        results, ready:true, source:'वागर्थाविव', paths:[[{form:'vAk'},{kind:'word',form:'arTA'},{kind:'word',form:'Aviva'}]],
         document:{createElement:tag=>({tag,children:[],append(node){this.children.push(node);}})},
         showPath:parent=>parent.append({tag:'article'})
     };

@@ -105,3 +105,47 @@ Look for `HTTP/1.1 200 OK`, `Content-Type: text/css`, and the following headers:
 Cache-Control: max-age=604800, public, immutable
 Expires: [Date 7 days from now]
 ```
+
+## Installing Tripura and serving offline files
+
+Open Tripura over HTTPS or at `http://localhost:1234/` and choose **Install Tripura**
+in the homepage header. The link opens the browser prompt where supported
+and gives manual steps otherwise. Test a new installation after the service worker
+has activated. On iOS, open the installed app online once to populate its own storage.
+
+The worker caches the homepage, all four tools and their local dependencies.
+Open Koṣa online once for offline dictionary searches. Open Original Forms
+online once for offline analysis. A direct `/kosha#forms` visit downloads only
+the grammar index unless you request dictionary meanings. Browser storage limits
+or clearing site data can remove offline files. Word pages, maps, external place
+search and remote timezone detection require a connection. Tithi can use built-in
+cities or coordinates with a manually selected timezone.
+
+Place these exact locations inside the nginx server block, inheriting the site
+root. They also keep the manifest out of the long-lived dictionary JSON rule.
+
+```nginx
+location = /sw.js {
+    types { application/javascript js; }
+    add_header Cache-Control "no-cache";
+    try_files $uri =404;
+}
+location = /favicon/manifest.json {
+    types { application/manifest+json json; }
+    add_header Cache-Control "no-cache";
+    try_files $uri =404;
+}
+```
+
+Serve the five clean page URLs with SSI enabled and no redirects. Keep the
+default viewport safe areas. Verify that the worker and manifest return 200
+with the correct MIME types. A worker served at the site root needs no
+Service-Worker-Allowed override.
+
+On deployment bump the shell version in `sw.js` whenever cached files change.
+Keep its extra assets in sync with worker imports, font files and wheel SVGs.
+Version modified static URLs and the manifest link to bypass HTTP caches.
+For data changes separately bump the dictionary URL or the morphology filename
+and its worker URL. Existing tabs retain their current worker until closed.
+The replacement activates after its complete shell downloads, retaining data
+caches across ordinary updates.

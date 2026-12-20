@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Tripura",
+  "short_name": "Tripura",
+  "description": "Sanskrit tools for script, vocabulary, metre and Vedic time",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#fbf7ee",
+  "background_color": "#fbf7ee",
+  "icons": [
+    {"src":"/favicon/android-chrome-192x192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/favicon/android-chrome-512x512.png","sizes":"512x512","type":"image/png"},
+    {"src":"/favicon/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Lipi","url":"/lipi"},
+    {"name":"Koṣa","url":"/kosha"},
+    {"name":"Chandas","url":"/chandas"},
+    {"name":"Tithi","url":"/tithi"}
+  ]
+}

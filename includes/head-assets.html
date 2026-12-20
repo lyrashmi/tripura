@@ -10,9 +10,23 @@
 <link rel="preload" href="/static/fonts/eb-garamond-latin-ext-600.woff2" as="font" type="font/woff2" crossorigin>
 
 <!-- Favicons -->
-<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
-<link rel="manifest" href="/favicon/site.webmanifest">
+<link rel="manifest" href="/favicon/manifest.json?v=1">
 
 <link rel="stylesheet" href="/static/sanskrit-lookup.css?v=6">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tripura">
+<meta name="theme-color" content="#fbf7ee">
+<script>
+(() => {
+    const theme = document.querySelector('meta[name="theme-color"]');
+    const update = () => theme.content = document.documentElement.dataset.theme==='dark' ? '#16120e' : '#fbf7ee';
+    update();
+    new MutationObserver(update).observe(document.documentElement,{attributeFilter:['data-theme']});
+    if ('serviceWorker' in navigator && window.isSecureContext)
+        navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(error=>console.warn('Offline setup unavailable',error));
+})();
+</script>

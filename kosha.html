@@ -145,6 +145,7 @@
 <div id="mwTip" role="tooltip" hidden></div>
 <script>
 
+<!--# include virtual="/static/offline-data.js" -->
 <!--# include virtual="/static/kosha-search.js" -->
 <!--# include virtual="/static/kosha-glossary.js" -->
 
@@ -190,31 +191,42 @@ function loaderHTML(title, sub) {
 }
 
 function showFatal(err) {
-    var msg = (err && err.message) ? err.message : String(err);
-    resultsInner.innerHTML =
-        '<div class="state error"><div class="gem-big"></div><h2>The lexicon could not be opened</h2>' +
-        '<p>' + escapeHtml(msg) + '</p>' +
-        '<p style="margin-top:14px">Make sure <code>dictionary.json</code> sits beside this file and that the folder is served locally, e.g. <code>python -m http.server 8000</code> → <code>http://localhost:8000</code>. Opening the page directly via <code>file://</code> blocks the data load.</p></div>';
-    statusText.textContent = 'Error - see message above';
+    resultsInner.innerHTML = '<div class="state error"><h2>Dictionary unavailable</h2>' +
+        '<p>Connect to the internet to download the dictionary for offline searches.</p>' +
+        '<button type="button" class="chip">Retry</button></div>';
+    resultsInner.querySelector('button').onclick = loadDictionary;
+    statusText.textContent = 'Dictionary unavailable';
+    document.dispatchEvent(new Event('lexiconerror'));
+    console.warn(err);
 }
 
-window.addEventListener('error', function (ev) {
-    if (!ready) showFatal(ev.error || ev.message);
-});
-
-/* ================= LOAD & INDEX ================= */
-
-resultsInner.innerHTML = loaderHTML('Retrieving the lexicon…', 'Unrolling the Monier-Williams manuscript - a 50 MB file may take a few seconds.');
-statusText.textContent = 'Loading lexicon…';
-
-fetch('dictionary.json')
-    .then(function (r) { if (!r.ok) throw new Error('dictionary.json returned HTTP ' + r.status); return r.json(); })
-    .then(function (data) {
-        dict = data;
+const dictionaryURL = '/dictionary.json?v=1';
+let loadingDictionary = false;
+async function loadDictionary() {
+    if (ready || loadingDictionary) return;
+    loadingDictionary = true;
+    resultsInner.innerHTML = loaderHTML('Retrieving the lexicon…', 'The first download may take a few seconds.');
+    statusText.textContent = 'Loading lexicon…';
+    try {
+        dict = await loadKoshaData('dictionary',dictionaryURL,async response=>{
+            const entries = await response.json();
+            if (!Array.isArray(entries) || !entries.length) throw Error('Invalid dictionary');
+            return entries;
+        });
         resultsInner.innerHTML = loaderHTML('Indexing the lexicon…', 'Preparing ' + dict.length.toLocaleString() + ' entries for search.');
-        setTimeout(startIndex, 60);
-    })
-    .catch(showFatal);
+        setTimeout(startIndex,60);
+    } catch (error) {
+        loadingDictionary = false;
+        showFatal(error);
+    }
+}
+// A direct grammar link needs only the morphology index. Reuse an existing
+// dictionary for glosses without forcing another large download.
+document.getElementById('tabBtnFirst').addEventListener('click',loadDictionary);
+if (/^#forms(?:\?|$)/.test(location.hash)) {
+    if ('caches' in window) caches.match(dictionaryURL,{cacheName:'tripura-data-dictionary'})
+        .then(hit=>{ if (hit) loadDictionary(); }).catch(()=>{});
+} else loadDictionary();
 
 function startIndex() {
     try {
@@ -673,6 +685,6 @@ function showToast(msg) {
 <!-- Generic UI Logic (Tabs, Folds) -->
 <script src="/static/ui-logic.js"></script>
 
-<script src="/static/kosha-forms.js?v=3"></script>
+<script src="/static/kosha-forms.js?v=4"></script>
 </body>
 </html>
