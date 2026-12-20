@@ -23,12 +23,20 @@
         if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1))
             return 'In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.';
         if (/Android/.test(ua))
-            return 'In Chrome, open the ⋮ menu, tap Add to Home screen, then Install.';
+            return 'Open the browser menu and tap Install or Add to Home screen.';
+        if (/Firefox\/|Zen\/|Gecko\//.test(ua)) {
+            if (/Windows/.test(ua))
+                return 'Look for the web app button in the address bar. If it’s missing, press Ctrl+D to bookmark Tripura.';
+            const shortcut = /Macintosh/.test(ua) ? '⌘D' : 'Ctrl+D';
+            return `Press ${shortcut} to bookmark Tripura here. To install it as a standalone app, open this page in a browser with web app support.`;
+        }
         if (/Edg\//.test(ua))
             return 'In Microsoft Edge, open the menu, choose Apps, then Install this site as an app.';
-        if (/Macintosh/.test(ua) && !/Chrome/.test(ua))
+        if (/Macintosh.*Version\/.*Safari\//.test(ua))
             return 'In Safari, choose File → Add to Dock, then click Add.';
-        return 'In Chrome, open the ⋮ menu and choose Cast, save and share → Install page as app.';
+        if (/Chrome\//.test(ua))
+            return 'In Chrome, open the ⋮ menu and choose Cast, save and share → Install page as app.';
+        return 'Look for an install option in your browser’s menu. If there isn’t one, you can bookmark Tripura instead.';
     }
     function showHelp(visible) {
         help.hidden = !visible;
