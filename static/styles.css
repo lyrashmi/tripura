@@ -1676,6 +1676,12 @@ footer .om {
 }
 
 /* Search Input */
+.page-dict { --dictionary-search-size: 1.3rem; }
+#formsInput::placeholder {
+    font-family: var(--font-text) !important;
+    font-size: var(--dictionary-search-size) !important;
+    line-height: 1.35 !important;
+}
 input#searchInput {
     width: 100%;
     padding: 17px 24px;
@@ -1685,7 +1691,7 @@ input#searchInput {
     color: var(--ink);
     outline: none;
     font-family: var(--font-text);
-    font-size: 1.3rem;
+    font-size: var(--dictionary-search-size);
     letter-spacing: 0.015em;
     transition: border-color .3s ease, box-shadow .3s ease;
 }
@@ -1911,7 +1917,8 @@ input#searchInput::placeholder {
     .entry { padding: 20px 2px 22px; }
     .entry.cont { padding: 12px 2px 14px 18px; }
     .entry-body, .entry-body * { font-size: 1rem; line-height: 1.85; }
-    input#searchInput { font-size: 1.15rem; padding: 15px 18px; }
+    .page-dict { --dictionary-search-size: 1.15rem; }
+    input#searchInput { padding: 15px 18px; }
     .hw-dev {
         font-size: 1.15rem;
         margin-left: 12px;

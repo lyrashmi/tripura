@@ -17,6 +17,17 @@
     font: .94rem/1.5 var(--font-dev);
     padding: 5px 13px;
 }
+@media (max-width: 600px) {
+    #formsExamples { gap: 5px; }
+    #formsExamples .chip {
+        font-size: clamp(.8rem, 3.6vw, .875rem);
+        padding: 3px clamp(3px, calc(8vw - 22px), 9px);
+        white-space: nowrap;
+    }
+}
+@media (max-width: 350px) {
+    #formsExamples { margin-inline: -6px; gap: 4px; }
+}
 @media (pointer: coarse) {
     #formsExamples .chip { min-height: 40px; }
 }
