@@ -17,13 +17,13 @@ Use only reviewed, authorized exports for Wisdom Library, 84000 and similar reso
 
 For a second, read-only rendering comparison, run `node --max-old-space-size=385 build-seo.js --check` after the build on the same UTC date. It compares all rendered files with the staging manifest. Verification separately hashes the on-disk files. The process intentionally checks the current known headword and URL counts. Review those checks if the source dictionary changes.
 
-## Installing contextual lookup on an existing release
+## Updating the theme and contextual lookup on an existing release
 
 The generated HTML uses the shared fragment in `enrichment/lookup.html`. For
 the initial rollout, run `python3 enrichment/release.py lookup` from the deployed
 checkout, or dispatch Deploy to VPS on main with `publish_lookup` enabled.
 This requires a verified live manifest, an unused staging directory and space
 for a second copy of the word tree. It checks each live file against the
-manifest, adds the fragment to the head, keeps the sitemaps and content dates
+manifest, replaces the old inline style block with the shared stylesheet and a body class, keeps the sitemaps and content dates
 unchanged, then uses the normal verification, publish and backup process.
 Subsequent full builds already include the fragment.

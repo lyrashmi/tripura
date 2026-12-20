@@ -38,29 +38,8 @@ function shell(title,url,description,body,data='') {
 <meta name="description" content="${esc(description.slice(0,170))}">
 <link rel="canonical" href="${url}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${lookup}<style>body{margin:0 auto 2rem;padding:0 1rem;max-width:48rem;font:1.13rem/1.65 Georgia,serif;color:#342920;overflow-wrap:anywhere}a,summary{color:#883c25}summary{cursor:pointer}article,footer,details{border-top:1px solid #ded5c9;padding:.65rem 0}article:target{border-top:3px solid #883c25}h1,h2,h3{line-height:1.35}h2{font-size:1.2rem}small,footer,code{font-size:.88rem;color:#695c50}aside{background:#faf5eb;padding:.1rem 1rem;margin:1rem 0}nav{margin:1rem 0}
-.tripura{position:sticky;top:0;z-index:1;background:#fbf7ee;border-bottom:1px solid #dfc991;margin:0 -1rem 1rem;padding:.7rem 1rem;display:flex;align-items:center;gap:1rem}
-.tripura a{color:#704c09;text-decoration:none}
-.tripura .brand{font:600 1.55rem/1.1 'EB Garamond',Georgia,serif;letter-spacing:.01em}
-.brand span{font-weight:400}
-.tripura p{font-size:.94rem;line-height:1.35;margin:.2rem 0 0}
-.tripura nav{display:flex;gap:.55rem;flex:none;margin:0 0 0 auto}
-.tripura nav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:0 .85rem;border:1px solid #946b17;border-radius:.5rem;font:bold 1rem/1.25 Georgia,serif}
-.tripura .search{background:#794309;color:white;border-color:#794309}
-.tripura nav a:hover{background:#efe0bc}
-.tripura .search:hover{background:#552d04}
-.tripura a:focus-visible{outline:3px solid #15559b;outline-offset:3px}
-html{scroll-padding-top:8rem}
-@media(max-width:46rem){
- .tripura{display:block;text-align:center;padding:.5rem .75rem}
- .tripura nav{margin:.45rem auto 0;max-width:28rem}
- .tripura nav a{flex:1;padding:0 .25rem}
- .tripura nav .search{flex:1.25}
- html{scroll-padding-top:10rem}
-}
-@media(max-height:32rem){.tripura{position:static}html{scroll-padding-top:0}}
-</style></head>
-<body><header class="tripura">
+${lookup}</head>
+<body class="words"><header class="tripura">
 <div><a class="brand" href="/">tripura<span>.io</span></a>
 <p>Sanskrit tools for words, script, metre and Vedic time</p></div>
 <nav aria-label="Tripura tools"><a class="search" href="/kosha">Search Tripura Koṣa →</a><a href="/">Explore all tools →</a></nav>

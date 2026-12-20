@@ -45,3 +45,17 @@ test('standalone word pages include lookup assets in order and retain machine-re
   assert.equal((html.match(/<script defer/g)||[]).length,3);
   assert.equal(JSON.parse(html.split('ld+json">')[1].split('</script>')[0]).name,'yoga');
 });
+
+test('word theme uses a single cacheable CSS request and preserves indexable content',()=>{
+  const {shell}=require('../enrichment/page');
+  const content='<article id="term-yoga"><h1>yoga · योग</h1>union</article>';
+  const html=shell('yoga','https://tripura.io/word/yoga/','union',content,{name:'yoga'});
+  assert.ok(html.includes('<body class="words">'));
+  assert.ok(html.includes('<main>'+content+'</main>'));
+  assert.ok(html.includes('<link rel="canonical" href="https://tripura.io/word/yoga/">'));
+  assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);
+  assert.doesNotMatch(html,/<style>|rel="preload"/);
+  const css=require('node:fs').readFileSync(__dirname+'/../static/sanskrit-lookup.css','utf8');
+  assert.doesNotMatch(css,/@import|@font-face|url\(/);
+  assert.ok(require('node:zlib').gzipSync(css).length < 1800);
+});

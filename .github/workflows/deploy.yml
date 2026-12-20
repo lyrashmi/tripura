@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_lookup:
-        description: Add Sanskrit lookup to the verified live word pages
+        description: Apply the lightweight theme and lookup to verified word pages
         required: true
         type: boolean
         default: false

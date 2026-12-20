@@ -14,16 +14,34 @@ def require(condition, detail):
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def update_shell(data, fragment):
+    """Replace only the old presentation block. Keep all crawler-visible content."""
+    marker = b'<style>body'
+    end = b'</style></head>\n<body>'
+    header = b'<header class="tripura">'
+    if fragment + b'</head>\n<body class="words">' + header in data:
+        return data
+    require(data.count(marker)==1 and data.count(end+header)==1, 'unexpected word template')
+    head, rest = data.split(marker, 1)
+    if b'sanskrit-lookup' in head:
+        start = head.index(b'<link rel="stylesheet" href="/static/sanskrit-lookup.css?v=')
+        old = head[start:]
+        require(re.sub(rb'lookup\.css\?v=\d+', b'lookup.css', old) ==
+                re.sub(rb'lookup\.css\?v=\d+', b'lookup.css', fragment), 'unexpected lookup assets')
+        head = head[:start]
+    style, content = rest.split(end, 1)
+    require(b'<' not in style, 'unexpected markup in stylesheet')
+    return head + fragment + b'</head>\n<body class="words">' + content
+
 def stage_lookup():
     """Add the same head fragment as page.js without regenerating dictionary content."""
     fragment = (root/'enrichment/lookup.html').read_bytes()
-    marker = b'<style>body'
     require((cache/'index.sqlite').is_file(), 'missing verification database')
     require(not stage.exists(), 'another dictionary release is staged')
     entries = json.loads((cache/'live.json').read_text())
     require(sum(name.startswith('word/') for name in entries)==176860, 'unexpected page count')
-    if fragment in (root/'word/index.html').read_bytes():
-        raise ValueError('lookup is already installed')
+    if fragment + b'</head>\n<body class="words">' in (root/'word/index.html').read_bytes():
+        raise ValueError('word theme already installed')
     space = os.statvfs(cache)
     # Reserve room for directories, block rounding and normal VPS activity.
     size = sum((root/name).stat().st_size for name in entries)
@@ -38,15 +56,16 @@ def stage_lookup():
         require(hashlib.sha256(data).hexdigest()==record[0], 'changed since last publish: '+name)
         target = stage/name
         target.parent.mkdir(parents=True,exist_ok=True)
-        if name.startswith('word/') and fragment not in data:
-            require(data.count(marker)==1 and b'sanskrit-lookup.js' not in data,name)
-            data = data.replace(marker,fragment+marker,1)
-            record[0] = hashlib.sha256(data).hexdigest()
-            changed += 1
+        if name.startswith('word/'):
+            updated = update_shell(data, fragment)
+            if updated != data:
+                data = updated
+                record[0] = hashlib.sha256(data).hexdigest()
+                changed += 1
         target.write_bytes(data)
         if changed and changed%40000==0: print('staged',changed,flush=True)
     (stage/'hashes.json').write_text(json.dumps(entries))
-    print('Added lookup to',changed,'pages',flush=True)
+    print('Updated theme and lookup on',changed,'pages',flush=True)
 
 def verify(folder):
     expected = json.loads((stage/'hashes.json').read_text())
