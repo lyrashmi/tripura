@@ -4,7 +4,7 @@
     const cacheKey='kosha.popular.364';
     const options={credentials:'omit',referrerPolicy:'no-referrer'};
     const eligible=key=>typeof key==='string' && /^[a-zA-Z]{2,80}$/.test(key) && exactIndex.has(key);
-    let timer, pending, last, requested=false;
+    let timer, pending, last, revision=0, fetching=false, retryAfter=0;
     function cancel(){
         clearTimeout(timer);
         pending=null;
@@ -17,7 +17,13 @@
         if(!eligible(key) || key===last) return;
         last=key;
         fetch('/api/kosha/search',{...options,method:'POST',keepalive:true,
-            headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}).catch(()=>{});
+            headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}).then(response=>{
+                if(!response.ok) throw Error('Search was not counted');
+                revision++;
+                retryAfter=0;
+                try { localStorage.removeItem(cacheKey); } catch {}
+                popular(true);
+            }).catch(()=>{ if(last===key) last=null; });
     }
     function edit(){
         cancel();
@@ -43,23 +49,40 @@
         EXAMPLES=[...new Set([...popular,...defaults])].slice(0,10);
         if(!searchInput.value.trim() && document.getElementById('lexiconExamples')) renderEmpty();
     }
-    async function popular(){
-        if(!ready || requested || document.getElementById('tabFirst').classList.contains('hidden')) return;
-        requested=true;
+    async function popular(force=false){
+        if(!ready || fetching || document.getElementById('tabFirst').classList.contains('hidden')) return;
+        const current=revision;
+        if(!force){
+            if(Date.now()<retryAfter) return;
+            try {
+                const saved=JSON.parse(localStorage.getItem(cacheKey));
+                if(saved?.keys?.length && Date.now()-saved.time<3600000) {
+                    retryAfter=saved.time+3600000;
+                    return display(saved.keys);
+                }
+            } catch {}
+        }
+        fetching=true;
+        retryAfter=Date.now()+30000;
         try {
-            const saved=JSON.parse(localStorage.getItem(cacheKey));
-            if(saved && Date.now()-saved.time<3600000) return display(saved.keys);
-        } catch {}
-        try {
-            const response=await fetch('/api/kosha/popular',options);
+            const response=await fetch('/api/kosha/popular',{...options,cache:'no-store'});
             if(!response.ok) return;
             const keys=await response.json();
-            if(!Array.isArray(keys)) return;
+            if(current!==revision || !Array.isArray(keys)) return;
             display(keys);
-            localStorage.setItem(cacheKey,JSON.stringify({keys,time:Date.now()}));
+            if(keys.length){
+                retryAfter=Date.now()+3600000;
+                localStorage.setItem(cacheKey,JSON.stringify({keys,time:Date.now()}));
+            }
         } catch { /* Curated examples are always available offline. */ }
+        finally {
+            fetching=false;
+            if(current!==revision) popular(true);
+        }
     }
-    document.addEventListener('lexiconready',popular);
-    document.getElementById('tabBtnFirst').addEventListener('click',()=>queueMicrotask(popular));
+    document.addEventListener('lexiconready',()=>popular());
+    document.addEventListener('lexiconempty',()=>popular());
+    window.addEventListener('online',()=>popular(true));
+    document.getElementById('tabBtnFirst').addEventListener('click',()=>queueMicrotask(()=>popular()));
     popular();
 })();

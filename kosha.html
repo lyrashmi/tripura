@@ -268,7 +268,12 @@ function runSearch() {
     }
     shown=50;
     defPats=[];
-    if (!raw) { renderEmpty(); updateStatus(0); return; }
+    if (!raw) {
+        renderEmpty();
+        updateStatus(0);
+        document.dispatchEvent(new Event('lexiconempty'));
+        return;
+    }
     if (exact) {
         const key=schemeBox.checked ? keys.alternate : keys.primary || keys.alternate;
         lexWorker.postMessage({type:'exact',id,key});
@@ -323,8 +328,6 @@ function renderNoMatch(q) {
         resultsInner.querySelector('button').onclick = () => { exactBox.checked=false; runSearch(); };
         return;
     }
-    const label = popularTerms.size === EXAMPLES.length ? 'Popular searches'
-        : popularTerms.size ? '<span class="popular-mark" aria-hidden="true">◆</span>Popular searches' : 'Example searches';
     resultsInner.innerHTML =
         '<div class="state"><div class="gem-big"></div><h2>No entries found</h2>' +
         '<p>Nothing answers to “' + escapeHtml(q) + '”. Try a shorter stem - for instance <em>dev</em> instead of <em>devatā</em>.</p></div>';
@@ -648,7 +651,7 @@ function showToast(msg) {
 <!-- Generic UI Logic (Tabs, Folds) -->
 <script src="/static/ui-logic.js?v=3"></script>
 
-<script src="/static/kosha-popular.js?v=2"></script>
+<script src="/static/kosha-popular.js?v=3"></script>
 <script src="/static/kosha-forms.js?v=5"></script>
 </body>
 </html>
