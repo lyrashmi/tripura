@@ -4,7 +4,7 @@
     const cacheKey='kosha.popular.364';
     const options={credentials:'omit',referrerPolicy:'no-referrer'};
     const eligible=key=>typeof key==='string' && /^[a-zA-Z]{2,80}$/.test(key) && exactIndex.has(key);
-    let timer, pending, last, revision=0, fetching=false, retryAfter=0;
+    let timer, pending, last, revision=0, fetching=false, retryAfter=0, retryTimer;
     function cancel(){
         clearTimeout(timer);
         pending=null;
@@ -21,7 +21,6 @@
                 if(!response.ok) throw Error('Search was not counted');
                 revision++;
                 retryAfter=0;
-                try { localStorage.removeItem(cacheKey); } catch {}
                 popular(true);
             }).catch(()=>{ if(last===key) last=null; });
     }
@@ -49,40 +48,54 @@
         EXAMPLES=[...new Set([...popular,...defaults])].slice(0,10);
         if(!searchInput.value.trim() && document.getElementById('lexiconExamples')) renderEmpty();
     }
+    function visible(){
+        return !document.hidden && !document.getElementById('tabFirst').classList.contains('hidden');
+    }
+
+    // Installed apps can resume an existing document without another lexiconready event.
+    // Keep a previous ranking visible through a failed refresh or offline launch.
     async function popular(force=false){
-        if(!ready || fetching || document.getElementById('tabFirst').classList.contains('hidden')) return;
+        if(!ready || fetching || !visible()) return;
+        if(!force && Date.now()<retryAfter) return;
+        clearTimeout(retryTimer);
         const current=revision;
-        if(!force){
-            if(Date.now()<retryAfter) return;
+        if(!popularTerms.size){
             try {
                 const saved=JSON.parse(localStorage.getItem(cacheKey));
-                if(saved?.keys?.length && Date.now()-saved.time<3600000) {
-                    retryAfter=saved.time+3600000;
-                    return display(saved.keys);
-                }
+                if(Array.isArray(saved?.keys) && saved.keys.length) display(saved.keys);
             } catch {}
         }
         fetching=true;
-        retryAfter=Date.now()+30000;
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),10000);
+        let delay=30000;
         try {
-            const response=await fetch('/api/kosha/popular',{...options,cache:'no-store'});
+            const response=await fetch('/api/kosha/popular',{
+                ...options,cache:'no-store',signal:controller.signal
+            });
             if(!response.ok) return;
             const keys=await response.json();
-            if(current!==revision || !Array.isArray(keys)) return;
+            if(current!==revision || !Array.isArray(keys) || !keys.every(eligible)) return;
             display(keys);
-            if(keys.length){
-                retryAfter=Date.now()+3600000;
-                localStorage.setItem(cacheKey,JSON.stringify({keys,time:Date.now()}));
-            }
-        } catch { /* Curated examples are always available offline. */ }
+            if(keys.length) delay=3600000;
+            localStorage.setItem(cacheKey,JSON.stringify({keys,time:Date.now()}));
+        } catch { /* The last successful ranking remains usable offline. */ }
         finally {
+            clearTimeout(timeout);
             fetching=false;
+            retryAfter=Date.now()+delay;
             if(current!==revision) popular(true);
+            else if(visible()) retryTimer=setTimeout(()=>popular(true),delay);
         }
+    }
+    function resume(){
+        if(visible()) popular(true);
     }
     document.addEventListener('lexiconready',()=>popular());
     document.addEventListener('lexiconempty',()=>popular());
-    window.addEventListener('online',()=>popular(true));
-    document.getElementById('tabBtnFirst').addEventListener('click',()=>queueMicrotask(()=>popular()));
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('pageshow',event=>{ if(event.persisted) resume(); });
+    window.addEventListener('online',resume);
+    document.getElementById('tabBtnFirst').addEventListener('click',()=>queueMicrotask(resume));
     popular();
 })();
