@@ -77,6 +77,34 @@
     #lookupPopup :is(a,button) { min-height: 44px; }
 }
 
+/* Word pages share the tools' cached font files. Separate family names keep
+   these regular faces independent of the full weight set on tool pages. */
+@font-face {
+    font-family: "Word Shobhika";
+    src: url("/static/fonts/shobhika-400.woff2") format("woff2");
+    unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Word Garamond";
+    src: url("/static/fonts/eb-garamond-latin-400.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Word Garamond";
+    src: url("/static/fonts/eb-garamond-latin-ext-400.woff2") format("woff2");
+    unicode-range: U+0100-024F, U+0300-036F, U+1E00-1EFF;
+    font-display: swap;
+}
+/* Earlier generated pages have a .tripura header and inline Georgia styles. */
+body:is(.words, :has(> header.tripura)) {
+    --font-latin: "Word Garamond", Georgia, serif;
+    --font-dev: "Word Shobhika", "Noto Serif Devanagari", serif;
+    font-family: "Word Shobhika", var(--font-latin);
+}
+body:has(> header.tripura) .tripura .brand, body:has(> header.tripura) .tripura nav a, body:has(> header.tripura) h1 code, .words h1 code { font-family: inherit; }
+
 /* Static dictionary */
 .words {
     margin: auto;
@@ -84,7 +112,8 @@
     padding: 0 1rem 2rem;
     background: #fbf7ee;
     color: var(--ink);
-    font: 1.1rem/1.65 Georgia, serif;
+    font-size: 1.16rem;
+    line-height: 1.65;
     overflow-wrap: anywhere;
 }
 .words a, .words summary { color: var(--gold-700); text-underline-offset: .16em; }
@@ -102,7 +131,7 @@
     gap: 1rem;
 }
 .words .tripura a { text-decoration: none; }
-.words .tripura .brand { font: bold 1.45rem/1 Georgia,serif; color: #906311; }
+.words .tripura .brand { font-size: 1.55rem; font-weight: bold; line-height: 1; color: #906311; }
 .words .tripura .brand span { font-weight: normal; }
 .words .tripura p { font-size: .9rem; line-height: 1.4; margin: .25rem 0 0; }
 .words .tripura nav { display: flex; gap: .5rem; flex: none; margin-left: auto; }
@@ -114,7 +143,9 @@
     padding: 0 .85rem;
     border: 1px solid var(--line-strong);
     border-radius: 2rem;
-    font: bold .94rem/1.25 Georgia,serif;
+    font-size: 1rem;
+    font-weight: bold;
+    line-height: 1.25;
 }
 .words .tripura .search { background: #86590b; color: white; border-color: transparent; }
 .words .tripura a:hover { text-decoration: underline; }

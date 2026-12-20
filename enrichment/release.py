@@ -21,6 +21,11 @@ def update_shell(data, fragment):
     header = b'<header class="tripura">'
     if fragment + b'</head>\n<body class="words">' + header in data:
         return data
+    # Already-themed releases only need the versioned stylesheet URL changed.
+    if b'<body class="words">' + header in data:
+        pattern = rb'<link rel="stylesheet" href="/static/sanskrit-lookup\.css\?v=\d+">'
+        require(len(re.findall(pattern, data)) == 1, 'unexpected word stylesheet')
+        return re.sub(pattern, fragment.splitlines()[0], data, count=1)
     require(data.count(marker)==1 and data.count(end+header)==1, 'unexpected word template')
     head, rest = data.split(marker, 1)
     if b'sanskrit-lookup' in head:

@@ -56,6 +56,9 @@ test('word theme uses a single cacheable CSS request and preserves indexable con
   assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);
   assert.doesNotMatch(html,/<style>|rel="preload"/);
   const css=require('node:fs').readFileSync(__dirname+'/../static/sanskrit-lookup.css','utf8');
-  assert.doesNotMatch(css,/@import|@font-face|url\(/);
-  assert.ok(require('node:zlib').gzipSync(css).length < 1800);
+  assert.doesNotMatch(css,/@import/);
+  const fonts=Array.from(css.matchAll(/url\("([^"]+)"\)/g),m=>m[1]);
+  assert.deepEqual(fonts,['/static/fonts/shobhika-400.woff2','/static/fonts/eb-garamond-latin-400.woff2','/static/fonts/eb-garamond-latin-ext-400.woff2']);
+  assert.equal((css.match(/font-display: swap/g)||[]).length,fonts.length);
+  assert.ok(require('node:zlib').gzipSync(css).length < 2200);
 });
