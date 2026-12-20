@@ -425,13 +425,14 @@ textarea:focus {
     border-color: var(--line-strong);
     box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.14), var(--shadow-soft);
 }
+:root { --editor-hint-size: 1.3rem; }
 textarea::placeholder {
     color: var(--ink-muted) !important;
     opacity: 0.75 !important;
     font-style: italic !important;
-    font-family: 'EB Garamond', 'Georgia', serif !important;
-    font-size: 1.38rem !important;
-    line-height: 1.9 !important;
+    font-family: var(--font-text) !important;
+    font-size: var(--editor-hint-size) !important;
+    line-height: 1.35 !important;
     letter-spacing: 0.015em !important;
 }
 textarea[readonly] {
@@ -1427,6 +1428,7 @@ input[type=range] {
     .editor-grid {
         grid-template-columns: 1fr;
     }
+    :root { --editor-hint-size: 1.15rem; }
     textarea {
         min-height: 200px;
     }
@@ -1676,12 +1678,6 @@ footer .om {
 }
 
 /* Search Input */
-.page-dict { --dictionary-search-size: 1.3rem; }
-#formsInput::placeholder {
-    font-family: var(--font-text) !important;
-    font-size: var(--dictionary-search-size) !important;
-    line-height: 1.35 !important;
-}
 input#searchInput {
     width: 100%;
     padding: 17px 24px;
@@ -1691,7 +1687,7 @@ input#searchInput {
     color: var(--ink);
     outline: none;
     font-family: var(--font-text);
-    font-size: var(--dictionary-search-size);
+    font-size: var(--editor-hint-size);
     letter-spacing: 0.015em;
     transition: border-color .3s ease, box-shadow .3s ease;
 }
@@ -1754,7 +1750,7 @@ input#searchInput::placeholder {
     justify-content: center;
     margin-top: 26px;
 }
-.page-dict .chip {
+.page-dict .chip, #examples button {
     font-family: var(--font-text);
     font-size: 1.08rem;
     padding: 8px 20px;
@@ -1765,11 +1761,32 @@ input#searchInput::placeholder {
     cursor: pointer;
     transition: all .25s ease;
 }
-.page-dict .chip:hover {
+.page-dict .chip:hover, #examples button:hover {
     background: var(--gold-100);
     border-color: var(--line);
     transform: translateY(-2px);
     box-shadow: var(--shadow-soft);
+}
+
+#examples { gap: 10px; }
+#examples button { line-height: 1.5; }
+@media (max-width: 600px) {
+    :is(#formsExamples, #lexiconExamples, #examples) { gap: 5px; }
+    #formsExamples button.chip, #lexiconExamples button, #examples button {
+        font-size: clamp(.8rem, 3.6vw, .875rem);
+        line-height: 1.5;
+        padding: 3px clamp(3px, calc(8vw - 22px), 9px);
+        white-space: nowrap;
+    }
+}
+@media (max-width: 350px) {
+    :is(#formsExamples, #lexiconExamples, #examples) { margin-inline: -6px; gap: 4px; }
+}
+@media (pointer: coarse) {
+    #formsExamples .chip { min-height: 40px; }
+}
+@media (max-width: 600px) and (pointer: coarse) {
+    :is(#lexiconExamples, #examples) button { min-height: 40px; }
 }
 
 /* Entries & Headwords */
@@ -1917,7 +1934,6 @@ input#searchInput::placeholder {
     .entry { padding: 20px 2px 22px; }
     .entry.cont { padding: 12px 2px 14px 18px; }
     .entry-body, .entry-body * { font-size: 1rem; line-height: 1.85; }
-    .page-dict { --dictionary-search-size: 1.15rem; }
     input#searchInput { padding: 15px 18px; }
     .hw-dev {
         font-size: 1.15rem;
@@ -1945,7 +1961,7 @@ input#searchInput::placeholder {
     outline: 2px solid var(--gold-600);
     outline-offset: 3px;
 }
-.kosha-options .clear-btn, .page-dict .bottom-bar .clear-btn {
+.kosha-options .clear-btn, .page-dict .bottom-bar .clear-btn, .sutra-grid .clear-btn {
     font-size: 1rem;
     letter-spacing: normal;
     text-transform: none;

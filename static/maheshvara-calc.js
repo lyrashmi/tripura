@@ -149,6 +149,9 @@
   var detailMembers = document.getElementById('detail-members');
   var detailIast = document.getElementById('detail-iast');
   var clearHint = document.getElementById('clear-hint');
+  var picker = document.getElementById('sutra-choice');
+  var reset = document.getElementById('sutra-reset');
+  var gloss = document.getElementById('sutra-gloss');
   var selected = null;
 
   function clearHighlights(){
@@ -157,18 +160,27 @@
     });
   }
 
-  function selectPratyahara(p, btnEl){
+  function clearSelection(){
     clearHighlights();
     document.querySelectorAll('.entry.ms-selected').forEach(function(el){
       el.classList.remove('ms-selected');
     });
 
-    if (selected === p.key){
-      selected = null;
-      banner.style.display = 'none';
-      clearHint.style.display = 'none';
-      return;
-    }
+    selected = null;
+    picker.value = '';
+    reset.disabled = true;
+    gloss.textContent = '';
+    banner.style.display = 'none';
+    clearHint.style.display = 'none';
+  }
+
+  function selectPratyahara(p, btnEl){
+    var toggleOff = selected === p.key;
+    clearSelection();
+    if (toggleOff) return;
+    picker.value = p.key;
+    reset.disabled = false;
+    gloss.textContent = p.gloss;
 
     selected = p.key;
     btnEl.classList.add('ms-selected');
@@ -190,6 +202,13 @@
     detailMembers.textContent = p.span.map(function(t){ return glyphFor(t.letter,'member'); }).join(' ');
     detailIast.textContent = p.span.map(function(t){ return t.letter; }).join(' · ');
     banner.style.display = 'block';
+    if (picker.offsetHeight) {
+      var first = sutraListEl.querySelector('.ms-highlighted');
+      var bar = picker.parentElement;
+      var top = first.getBoundingClientRect().top;
+      if (top < bar.offsetHeight + 12 || top > window.innerHeight - 100)
+        window.scrollBy({top: top - bar.offsetHeight - 16, behavior: 'instant'});
+    }
   }
 
   pratyaharas.forEach(function(p){
@@ -253,16 +272,15 @@
     });
 
     paListEl.appendChild(item);
+    picker.add(new Option(p.dev + ' (' + p.key + ')', p.key));
   });
 
-  clearHint.addEventListener('click', function(){
-    clearHighlights();
-    document.querySelectorAll('.entry.ms-selected').forEach(function(el){
-      el.classList.remove('ms-selected');
-    });
-    selected = null;
-    banner.style.display = 'none';
-    clearHint.style.display = 'none';
+  clearHint.addEventListener('click', clearSelection);
+  reset.addEventListener('click', clearSelection);
+  picker.addEventListener('change', function(){
+    var index = picker.selectedIndex - 1;
+    if (index < 0) return clearSelection();
+    selectPratyahara(pratyaharas[index], paListEl.children[index]);
   });
 
   document.getElementById('pa-count-stat').textContent = pratyaharas.length;

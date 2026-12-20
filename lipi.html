@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Devanāgarī ↔ IAST - Sanskrit Transliteration Tool">
 <title>Devanāgarī ↔ IAST - Sanskrit Transliteration Tool</title>
-<!--# set var="asset_version" value="8cb1c72-1" -->
+<!--# set var="asset_version" value="lipi-8cb1c72-2" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
@@ -70,7 +70,7 @@
                     </button>
                 </div>
                 <textarea id="inputText" class="dev-font" lang="sa" spellcheck="false"
-                    placeholder="Type or paste Devanāgarī here…"></textarea>
+                    placeholder="Enter Devanāgarī…"></textarea>
             </div>
             <div class="editor-col">
                 <div class="editor-header">
@@ -83,7 +83,7 @@
                     </button>
                 </div>
                 <textarea id="outputText" class="latin-font" lang="sa-Latn" spellcheck="false" readonly
-                    placeholder="Transliteration appears here…"></textarea>
+                    placeholder="Transliteration…"></textarea>
             </div>
         </div>
 
@@ -227,8 +227,7 @@ function swapDirection() {
     labelTo.textContent   = devFirst ? 'IAST' : 'Devanāgarī';
     fromTitle.textContent = devFirst ? 'Input · Devanāgarī' : 'Input · IAST';
     toTitle.textContent   = devFirst ? 'Output · IAST' : 'Output · Devanāgarī';
-    inputText.placeholder  = devFirst ? 'Type or paste Devanāgarī here…' : 'Type or paste IAST here…';
-    outputText.placeholder = devFirst ? 'Transliteration appears here…' : 'Transliteration appears here…';
+    inputText.placeholder  = devFirst ? 'Enter Devanāgarī…' : 'Enter IAST…';
     labelFrom.classList.toggle('active', true);
     labelTo.classList.toggle('active', false);
 

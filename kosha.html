@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Sanskrit definitions, roots and sandhi analysis.">
 <title>Monier-Williams · Sanskrit-English Dictionary</title>
-<!--# set var="asset_version" value="1.0.4" -->
+<!--# set var="asset_version" value="kosha-1.0.6" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
-<link rel="stylesheet" href="/static/kosha-forms.css?v=5">
+<link rel="stylesheet" href="/static/kosha-forms.css?v=8">
 </head>
 
 <body class="page-dict">
@@ -353,7 +353,7 @@ function renderEmpty() {
         '<div class="state"><div class="gem-big"></div><h2>The lexicon awaits</h2>' +
         '<p>Search headwords in IAST (<em>yoga</em>), in the Cologne SLP1 key (<em>kfzRa</em>) or in Devanāgarī (<em>योग</em>). ' +
         (exactBox.checked ? 'Exact match preserves diacritics and searches whole headwords only.</p>' : 'When few headwords match, definitions are searched as well.</p>') +
-        '<div class="chips">' + chips + '</div></div>';
+        '<div class="chips" id="lexiconExamples">' + chips + '</div></div>';
 
     var chipEls = resultsInner.querySelectorAll('.chip');
     for (var c = 0; c < chipEls.length; c++) {
