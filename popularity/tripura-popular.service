@@ -1,0 +1,16 @@
+[Unit]
+Description=Tripura Koṣa popular headwords
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=tripura-popular
+ExecStart=/usr/bin/python3 -B /var/www/tripura/popularity/server.py
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

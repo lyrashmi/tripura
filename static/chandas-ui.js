@@ -41,12 +41,15 @@
         });
     });
     let example=null;
+    function exampleVerse(m){
+        return ['Vasantatilakā','Mālinī'].includes(m.name) ? iastToDevanagari(m.example) : m.example;
+    }
     function load(m){
         example=m;
         returnY=0;
         returnFocus=verse;
         $('tabBtnFirst').click();
-        verse.value=m.example;
+        verse.value=exampleVerse(m);
         $('compare').value='';
         render();
     }
@@ -299,7 +302,7 @@
         const kind=!m.groups?'Śloka':m.patterns.length>1?'Two patterns':'Same pattern in each pāda';
         add(box,'p',kind+' · '+m.size+' syllables per pāda');
         add(box,'p',m.description);
-        add(box,'blockquote',m.example);
+        add(box,'blockquote',exampleVerse(m));
         add(box,'p',m.source,'ch-caption');
         drawLibraryRows(box,m);
         const page=readingPages[m.name];

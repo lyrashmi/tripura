@@ -7,6 +7,10 @@ on:
 
   workflow_dispatch:
     inputs:
+      install_popularity:
+        description: Install the Koṣa popularity service and nginx routes
+        type: boolean
+        default: false
       publish_lookup:
         description: Apply the lightweight theme and lookup to verified word pages
         required: true
@@ -62,3 +66,25 @@ jobs:
             test "$(git rev-parse HEAD)" = "${{ github.sha }}"
             umask 022
             python3 enrichment/release.py lookup
+
+  popularity:
+    if: github.ref == 'refs/heads/main' && inputs.install_popularity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Koṣa search counter
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 5m
+          script: |
+            set -eu
+            cd /var/www/tripura
+            test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+            if [ "$(id -u)" = 0 ]; then
+              python3 -B popularity/install.py
+            else
+              sudo -n python3 -B popularity/install.py
+            fi

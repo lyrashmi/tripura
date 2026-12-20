@@ -45,14 +45,16 @@
     // Only the locally bundled dictionary supplies markup. Heritage homonym
     // numbers are independent of MW, so excerpts are labelled as possibilities.
     const excerpts = new Map();
-    function gloss(parent,key,root) {
+    async function gloss(parent,key,root) {
         if (!ready || !exactIndex.has(key)) return;
+        const slot = add(parent,'p','','sense');
+        slot.hidden=true;
         const id = key+'|'+root;
         if (!excerpts.has(id)) {
             const senses = new Set();
-            for (const i of exactIndex.get(key).slice(0,8)) {
+            for (const markup of await requestGloss(key)) {
                 const body = document.createElement('div');
-                body.innerHTML = repairBody(dict[i].body);
+                body.innerHTML = repairBody(markup);
                 convertBody(body);
                 for (const ab of body.querySelectorAll('.ab[n]')) {
                     if (ab.textContent.includes('˚')) ab.textContent = ab.getAttribute('n');
@@ -72,7 +74,10 @@
             }
             excerpts.set(id,[...senses].join(' · '));
         }
-        if (excerpts.get(id)) add(parent,'p','MW · '+excerpts.get(id),'sense');
+        if (excerpts.get(id)) {
+            slot.textContent='MW · '+excerpts.get(id);
+            slot.hidden=false;
+        } else slot.remove();
     }
     const display = part => slpToIast(part.kind==='word' ? part.form.replace(/[sr]$/,'H') : part.form);
     const both = text => text+'  '+iastToDevanagari(text);
@@ -166,7 +171,7 @@
         if (worker) return;
         status.textContent = 'Loading Sanskrit forms (11 MiB)…';
         try {
-            const current = new Worker('/static/kosha-worker.js?v=2');
+            const current = new Worker('/static/kosha-worker.js?v=3');
             worker = current;
             current.onerror = () => { if (worker===current) failed(); };
             current.onmessage = ({data})=>{
@@ -207,22 +212,45 @@
         status.textContent = 'Analysing locally…';
         worker.postMessage({text:source,scheme:slp.checked?'slp1':'auto'});
     };
-    input.oninput = slp.onchange = reset;
-    byId('formsClear').onclick = ()=>{ reset(); input.value=''; input.focus(); };
+    const copy=byId('formsCopy'), fallback=byId('formsFallback');
+    const footer=document.querySelector('footer').lastChild;
+    const originalFooter=footer.textContent;
+    function refreshLink(){
+        fallback.hidden=true;
+        copy.disabled=!input.value.trim() || input.value.trim().length>4000;
+    }
+    copy.onclick=async ()=>{
+        const params=new URLSearchParams({q:input.value.trim()});
+        if(slp.checked) params.set('scheme','slp1');
+        const href=location.origin+location.pathname+'#forms?'+params;
+        try {
+            await navigator.clipboard.writeText(href);
+            showToast('Analysis link copied');
+        } catch {
+            fallback.value=href;
+            fallback.hidden=false;
+            fallback.select();
+        }
+    };
+    input.oninput = slp.onchange = ()=>{reset();refreshLink();};
+    byId('formsClear').onclick = ()=>{ reset(); input.value=''; refreshLink(); input.focus(); };
     byId('formsExamples').onclick = event=>{
         if (!event.target.matches('button')) return;
         reset();
         input.value = event.target.textContent;
-        slp.checked = false;
+        slp.checked = event.target.dataset.scheme==='slp1';
+        refreshLink();
         byId('formsForm').requestSubmit();
     };
     const tab = byId('formsTab'), pane = byId('formsPane');
     for (const id of ['tabBtnFirst','tabBtnSecond']) byId(id).addEventListener('click',()=>{
+        footer.textContent=originalFooter;
         tab.classList.remove('active');
         pane.classList.add('hidden');
         if (formsHash()) history.replaceState(null,'',location.pathname+location.search);
     });
     tab.onclick = ()=>{
+        footer.textContent=originalFooter.replace('tripura.io','Computed locally, nothing leaves your browser');
         for (const name of ['First','Second']) {
             byId('tabBtn'+name).classList.remove('active');
             byId('tab'+name).classList.add('hidden');
@@ -234,6 +262,7 @@
             slp.checked = schemeBox.checked;
             firstVisit = false;
         }
+        refreshLink();
         input.focus();
         prepare();
     };
@@ -243,11 +272,13 @@
     function openForms() {
         if (!formsHash()) return;
         tab.click();
-        const text = new URLSearchParams(location.hash.split('?')[1]).get('q');
+        const params=new URLSearchParams(location.hash.slice(7));
+        const text=params.get('q');
         if (text) {
             reset();
             input.value = text;
-            slp.checked = false;
+            slp.checked = params.get('scheme')==='slp1';
+            refreshLink();
             byId('formsForm').requestSubmit();
         }
     }

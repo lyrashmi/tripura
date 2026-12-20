@@ -96,3 +96,27 @@
     #sutra-list .entry > div { gap: 4px !important; }
     #sutra-list .dev { font-size: 1.15rem !important; padding: 8px 6px 4px !important; }
 }
+#formsExamples { align-items: center; color: var(--ink-muted); font: 1rem var(--font-latin); }
+#formsExamples [lang="sa-Latn"] { font-family: var(--font-latin); }
+#formsForm .bottom-bar { flex-wrap: wrap; }
+#formsCopy { margin-left: auto; }
+#formsFallback { margin-top: 10px; }
+@media (max-width: 430px) {
+    #formsForm .bottom-bar { gap: 5px; }
+    #formsForm .bottom-bar button { padding-inline: 9px; }
+    #formsExamples button.chip { padding-inline: 5px; }
+}
+@media (max-width: 390px) {
+    #formsExamples { gap: 3px; margin-inline: -8px; font-size: .85rem; }
+    #formsExamples button.chip { font-size: .76rem; padding-inline: 3px; }
+}
+.suggestion-label {
+    margin-top: 20px;
+    color: var(--ink-muted);
+    font: 400 .95rem/1.4 var(--font-latin);
+    letter-spacing: normal;
+    text-transform: none;
+}
+.suggestion-label + #lexiconExamples { margin-top: 10px; }
+.popular-mark { color: var(--ink-muted); font-size: .5rem; margin-right: .6em; vertical-align: middle; }
+.popular-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

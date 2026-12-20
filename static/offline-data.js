@@ -10,7 +10,7 @@ async function loadKoshaData(name, url, decode) {
             catch { await cache.delete(url); }
         }
     } catch { cache = null; }
-    const response = await fetch(url);
+    const response = await fetch(url,{priority:name==='forms' ? 'high' : 'auto'});
     if (response.status!==200) throw Error('Download failed');
     const copy = cache && response.clone();
     const data = await decode(response);

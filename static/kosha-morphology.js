@@ -14,25 +14,24 @@ const KoshaMorphology = (() => {
         const at = i => base+offsets.getUint32(i*4,true);
         if (meta.version!==1 || at(meta.count)!==bytes.length) throw Error('Incomplete morphology index');
 
-        // A shallow trie points to sorted ranges. The remaining suffixes and
-        // analyses stay packed, including on devices with limited memory.
-        const trie = {};
-        for(let i=0;i<meta.count;i++){
-            const start=at(i);
-            let branch=trie;
-            for(let j=start;j<start+3 && bytes[j];j++){
-                branch=branch[bytes[j]] ??= {first:i};
-                branch.end=i+1;
+        // The file is already sorted. Find a prefix range only when queried.
+        const ranges = new Map();
+        function lowerBound(prefix) {
+            let lo=0, hi=meta.count;
+            while(lo<hi){
+                const mid=(lo+hi)>>>1, start=at(mid);
+                let j=0;
+                while(j<prefix.length && bytes[start+j]===prefix.charCodeAt(j)) j++;
+                if(j<prefix.length && bytes[start+j]<prefix.charCodeAt(j)) lo=mid+1;
+                else hi=mid;
             }
+            return lo;
         }
         function lookup(word){
             if (!word || word.length>meta.maxLength) return [];
-            let branch=trie;
-            for(let j=0;j<Math.min(3,word.length);j++){
-                branch=branch[word.charCodeAt(j)];
-                if (!branch) return [];
-            }
-            let lo=branch.first, hi=branch.end;
+            const prefix=word.slice(0,2);
+            if(!ranges.has(prefix)) ranges.set(prefix,[lowerBound(prefix),lowerBound(prefix+'\xff')]);
+            let [lo,hi]=ranges.get(prefix);
             while(lo<hi){
                 const mid=(lo+hi)>>>1, start=at(mid);
                 let j=0;

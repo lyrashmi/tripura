@@ -1624,19 +1624,28 @@ footer .om {
         padding: 8px 16px 40px;
     }
     .tools {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(10px, 3vw, 18px);
     }
-
     .tool-card {
-        padding: 38px 22px 28px;
+        padding: clamp(16px, 5vw, 30px) clamp(8px, 2.7vw, 20px);
+        gap: 7px;
     }
-    .tool-card h2 {
-        font-size: 1.9rem;
+    .tool-glyph { font-size: clamp(2rem, 8vw, 2.7rem); }
+    .tool-card h2 { font-size: clamp(1.35rem, 5.6vw, 1.85rem); }
+    .tool-tag { font-size: .68rem; letter-spacing: .14em; }
+    .tool-desc { font-size: .96rem; line-height: 1.45; overflow-wrap: anywhere; }
+    .tool-cta {
+        margin-top: 6px;
+        padding: 9px clamp(6px, 2.4vw, 16px);
+        font-size: clamp(.72rem, 3vw, .86rem);
+        letter-spacing: .06em;
     }
-    .tool-desc {
-        font-size: 1.02rem;
-        max-width: 34ch;
-    }
+}
+.tool-brief { display: none; }
+@media (max-width: 540px) {
+    .tool-desc:not(.tool-brief) { display: none; }
+    .tool-brief { display: block; }
 }
 /* ═══════════════════════════════════════════════════════════════
    PAGE 4 — Monier-Williams Dictionary

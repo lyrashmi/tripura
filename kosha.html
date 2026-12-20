@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Sanskrit definitions, roots and sandhi analysis.">
 <title>Monier-Williams · Sanskrit-English Dictionary</title>
-<!--# set var="asset_version" value="ui-13" -->
+<!--# set var="asset_version" value="ui-17" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
-<link rel="stylesheet" href="/static/kosha-forms.css?v=10">
+<link rel="stylesheet" href="/static/kosha-forms.css?v=13">
 </head>
 
 <body class="page-dict">
@@ -88,15 +88,17 @@
         <textarea id="formsInput" spellcheck="false" autocapitalize="off" rows="2"
             placeholder="Enter Devanāgarī or IAST…" required></textarea>
         <div class="chips" id="formsExamples" lang="sa" aria-label="Example searches">
-            <button type="button" class="chip">रामस्य</button>
-            <button type="button" class="chip">गच्छति</button>
-            <button type="button" class="chip">देवालयः</button>
+            <span data-no-lookup lang="en">e.g.</span>
+            <button type="button" class="chip" lang="sa-Latn">śubhaṃ bhavatu</button>
+            <button type="button" class="chip" lang="sa-Latn" data-scheme="slp1">devAlayaH</button>
             <button type="button" class="chip">रामो वनं गच्छति</button>
         </div>
         <div class="bottom-bar">
             <button type="submit" class="btn-primary compact" id="analyseBtn">Analyse</button>
             <button type="button" class="clear-btn" id="formsClear">Clear</button>
+            <button type="button" class="clear-btn" id="formsCopy" disabled>Copy link</button>
         </div>
+        <input type="text" id="formsFallback" readonly hidden aria-label="Analysis link to copy">
         <p class="forms-status" id="formsStatus" role="status"></p>
     </form>
     <section class="panel results-panel" id="formsResults" aria-label="Possible analyses" hidden></section>
@@ -137,11 +139,12 @@
 </div>
 <!--# set var="footer_text" value="tripura.io" -->
 <!--# include virtual="/includes/footer.html" -->
+
 </main>
 <div id="mwTip" role="tooltip" hidden></div>
 <script>
 
-<!--# include virtual="/static/offline-data.js" -->
+
 <!--# include virtual="/static/kosha-search.js" -->
 <!--# include virtual="/static/kosha-glossary.js" -->
 
@@ -162,15 +165,17 @@ function collapseSpaces(s) { return String(s).replace(/\s{2,}/g, ' '); }
 
 /* ================= STATE & ELEMENTS ================= */
 
-var dict = [];
-const exactIndex = new Map();
+let entryCount=0, lexWorker, searchId=0, glossId=0;
+const glossRequests=new Map();
+let exactIndex=new Set();
 var ready = false;
 var matches = [];
 var defMatches = [];
 var defPats = [];
 var shown = 50;
 var MATCH_CAP = 800;
-var DEF_CAP = 25;
+
+var popularTerms = new Set();
 var EXAMPLES = ['yoga', 'dharma', 'deva', 'upādhi', 'arjuna', 'śruti', 'kṛtvā', 'prakṛti', 'karuṇa', 'pramāṇa'];
 
 var searchInput  = document.getElementById('searchInput');
@@ -198,60 +203,51 @@ function showFatal(err) {
 
 const dictionaryURL = '/dictionary.json?v=1';
 let loadingDictionary = false;
-async function loadDictionary() {
+function requestGloss(key) {
+    return new Promise(resolve=>{
+        glossRequests.set(++glossId,resolve);
+        lexWorker.postMessage({type:'gloss',id:glossId,key});
+    });
+}
+function loadDictionary() {
     if (ready || loadingDictionary) return;
-    loadingDictionary = true;
-    resultsInner.innerHTML = loaderHTML('Retrieving the lexicon…', 'The first download may take a few seconds.');
-    statusText.textContent = 'Loading lexicon…';
-    try {
-        dict = await loadKoshaData('dictionary',dictionaryURL,async response=>{
-            const entries = await response.json();
-            if (!Array.isArray(entries) || !entries.length) throw Error('Invalid dictionary');
-            return entries;
-        });
-        resultsInner.innerHTML = loaderHTML('Indexing the lexicon…', 'Preparing ' + dict.length.toLocaleString() + ' entries for search.');
-        setTimeout(startIndex,60);
-    } catch (error) {
-        loadingDictionary = false;
+    loadingDictionary=true;
+    if (!searchInput.value.trim()) renderEmpty();
+    else resultsInner.innerHTML=loaderHTML('Retrieving the lexicon…','Preparing search…');
+    statusText.textContent='Loading lexicon…';
+    function failed(error) {
+        lexWorker?.terminate();
+        ready=loadingDictionary=false;
+        for(const resolve of glossRequests.values()) resolve([]);
+        glossRequests.clear();
         showFatal(error);
     }
-}
-// A direct grammar link needs only the morphology index. Reuse an existing
-// dictionary for glosses without forcing another large download.
-document.getElementById('tabBtnFirst').addEventListener('click',loadDictionary);
-if (/^#forms(?:\?|$)/.test(location.hash)) {
-    if ('caches' in window) caches.match(dictionaryURL,{cacheName:'tripura-data-dictionary'})
-        .then(hit=>{ if (hit) loadDictionary(); }).catch(()=>{});
-} else loadDictionary();
-
-function startIndex() {
     try {
-        for (var i = 0; i < dict.length; i++) {
-            var e = dict[i];
-            var src = stripAccents(e.key1 || e.key2 || '');
-            if (src) {
-                if (!exactIndex.has(src)) exactIndex.set(src,[]);
-                exactIndex.get(src).push(i);
+        lexWorker=new Worker('/static/lexicon-worker.js?v=1');
+        lexWorker.onerror=failed;
+        lexWorker.onmessage=({data})=>{
+            if(data.type==='error') return failed('Dictionary unavailable');
+            if(data.type==='ready'){
+                entryCount=data.count;
+                exactIndex=new Set(data.keys);
+                ready=true;
+                loadingDictionary=false;
+                runSearch();
+                document.dispatchEvent(new Event('lexiconready'));
+            } else if(data.type==='gloss'){
+                glossRequests.get(data.id)?.(data.bodies);
+                glossRequests.delete(data.id);
+            } else if(data.id===searchId){
+                matches=data.entries;
+                defMatches=data.definitions;
+                if(matches.length || defMatches.length) renderResults();
+                else renderNoMatch(searchInput.value.trim());
+                updateStatus(matches.length+defMatches.length);
             }
-            try { e._n = norm(slpToIast(src)); }
-            catch (inner) { e._n = norm(src); }
-
-            /* Structural sub-sense detection: an entry continues the
-               previous headword block when it shares the same key and
-               carries no homonym number of its own. */
-            var prev = i > 0 ? dict[i - 1] : null;
-            e._cont = !!(prev && !e.hom && prev.key1 && e.key1 === prev.key1);
-        }
-        ready = true;
-        statusText.textContent = dict.length.toLocaleString() + ' entries loaded';
-        runSearch();
-        if (!searchInput.value && !document.getElementById('tabFirst').classList.contains('hidden')) searchInput.focus();
-        document.dispatchEvent(new Event('lexiconready'));
-    } catch (err) {
-        showFatal(err);
-    }
+        };
+        lexWorker.postMessage({type:'init',url:dictionaryURL});
+    } catch(error){ failed(error); }
 }
-
 /* ================= SEARCH ================= */
 
 function runSearch() {
@@ -265,75 +261,29 @@ function runSearch() {
     if (ready && !ambiguous) schemeBox.checked = false;
     if (ambiguous) document.getElementById('slpReading').textContent = '('+slpToIast(raw)+')';
     syncSearch();
-    if (!ready) return;
-    try {
-
-        shown = 50;
-        defMatches = [];
-        defPats = [];
-
-        if (!raw) { renderEmpty(); updateStatus(0); return; }
-
-        if (exact) {
-            const key = schemeBox.checked ? keys.alternate : keys.primary || keys.alternate;
-            matches = exactIndex.get(key) || [];
-            if (matches.length) renderResults();
-            else renderNoMatch(raw);
-            updateStatus(matches.length);
-            return;
-        }
-        // Uses devanagariToIAST() provided by your shared include file!
-        var qIast = hasDevanagari(raw) ? devanagariToIAST(raw) : raw;
-        var q1 = norm(qIast);
-        var q2 = norm(slpToIast(qIast));
-
-        if (!q1 && !q2) { renderNoMatch(raw); updateStatus(0); return; }
-
-        var starts = [], subs = [];
-        for (var i = 0; i < dict.length; i++) {
-            if (starts.length + subs.length >= MATCH_CAP) break;
-            var n = dict[i]._n;
-            if (!n) continue;
-            if ((q1 && n.indexOf(q1) === 0) || (q2 && n.indexOf(q2) === 0)) starts.push(i);
-            else if ((q1 && n.indexOf(q1) > -1) || (q2 && n.indexOf(q2) > -1)) subs.push(i);
-        }
-        matches = starts.concat(subs);
-
-        if (matches.length <= 10 && q1.length >= 3) {
-            defPats = [];
-            if (qIast) defPats.push(qIast);
-            var slpForm = iastToSlp(qIast);
-            if (slpForm && defPats.indexOf(slpForm) === -1) defPats.push(slpForm);
-            try { defMatches = scanDefinitions(defPats); } catch (e2) { defMatches = []; }
-        }
-
-        if (!matches.length && !defMatches.length) { renderNoMatch(raw); updateStatus(0); return; }
-        renderResults();
-        updateStatus(matches.length + defMatches.length);
-    } catch (err) {
-        showFatal(err);
+    const id=++searchId;
+    if (!ready) {
+        if (loadingDictionary) statusText.textContent='Loading lexicon…';
+        return;
     }
-}
-
-function scanDefinitions(pats) {
-    var parts = [];
-    for (var i = 0; i < pats.length; i++) {
-        var p = String(pats[i] || '').trim();
-        if (p && parts.indexOf(p) === -1) parts.push(p);
+    shown=50;
+    defPats=[];
+    if (!raw) { renderEmpty(); updateStatus(0); return; }
+    if (exact) {
+        const key=schemeBox.checked ? keys.alternate : keys.primary || keys.alternate;
+        lexWorker.postMessage({type:'exact',id,key});
+        return;
     }
-    if (!parts.length) return [];
-    var re = new RegExp(parts.map(escapeRe).join('|'), 'i');
-    var res = [];
-    for (var j = 0; j < dict.length && res.length < DEF_CAP; j++) {
-        var b = dict[j].body;
-        if (b && re.test(b)) res.push(j);
-    }
-    return res;
+    const iast=hasDevanagari(raw) ? devanagariToIAST(raw) : raw;
+    const q1=norm(iast), q2=norm(slpToIast(iast));
+    if (!q1 && !q2) { renderNoMatch(raw); updateStatus(0); return; }
+    if(q1.length>=3) defPats=[...new Set([iast,iastToSlp(iast)].filter(Boolean))];
+    lexWorker.postMessage({type:'search',id,q1,q2,pats:defPats,cap:MATCH_CAP});
 }
 
 function updateStatus(total) {
     document.querySelector('#tabFirst .editor-title').textContent = exactBox.checked ? 'Search · Exact headwords' : 'Search · Headwords & Definitions';
-    var base = dict.length ? dict.length.toLocaleString() + ' entries' : '';
+    var base = entryCount ? entryCount.toLocaleString() + ' entries' : '';
     if (!searchInput.value.trim()) { statusText.textContent = base + ' · begin typing to search'; return; }
     statusText.textContent = base + (total ? ' · ' + total + ' match' + (total === 1 ? '' : 'es') : ' · no matches');
 }
@@ -343,12 +293,18 @@ function updateStatus(total) {
 function renderEmpty() {
     var chips = '';
     for (var i = 0; i < EXAMPLES.length; i++) {
-        chips += '<button class="chip" data-q="' + escapeHtml(EXAMPLES[i]) + '">' + escapeHtml(EXAMPLES[i]) + '</button>';
+        const term = escapeHtml(EXAMPLES[i]);
+        const marker = popularTerms.has(EXAMPLES[i]) && popularTerms.size < EXAMPLES.length
+            ? '<span class="popular-mark" aria-hidden="true">◆</span><span class="popular-sr">Popular search </span>' : '';
+        chips += '<button class="chip" data-q="' + term + '">' + marker + term + '</button>';
     }
+    const label = popularTerms.size === EXAMPLES.length ? 'Popular searches'
+        : popularTerms.size ? '<span class="popular-mark" aria-hidden="true">◆</span>Popular searches' : 'Example searches';
     resultsInner.innerHTML =
         '<div class="state"><div class="gem-big"></div><h2>The lexicon awaits</h2>' +
         '<p>Search headwords in IAST (<em>yoga</em>), in the Cologne SLP1 key (<em>kfzRa</em>) or in Devanāgarī (<em>योग</em>). ' +
         (exactBox.checked ? 'Exact match preserves diacritics and searches whole headwords only.</p>' : 'When few headwords match, definitions are searched as well.</p>') +
+        '<div class="suggestion-label" data-no-lookup>' + label + '</div>' +
         '<div class="chips" id="lexiconExamples">' + chips + '</div></div>';
 
     var chipEls = resultsInner.querySelectorAll('.chip');
@@ -367,6 +323,8 @@ function renderNoMatch(q) {
         resultsInner.querySelector('button').onclick = () => { exactBox.checked=false; runSearch(); };
         return;
     }
+    const label = popularTerms.size === EXAMPLES.length ? 'Popular searches'
+        : popularTerms.size ? '<span class="popular-mark" aria-hidden="true">◆</span>Popular searches' : 'Example searches';
     resultsInner.innerHTML =
         '<div class="state"><div class="gem-big"></div><h2>No entries found</h2>' +
         '<p>Nothing answers to “' + escapeHtml(q) + '”. Try a shorter stem - for instance <em>dev</em> instead of <em>devatā</em>.</p></div>';
@@ -405,8 +363,7 @@ function renderResults() {
     }
 }
 
-function buildEntry(idx, hlPats) {
-    var e = dict[idx];
+function buildEntry(e, hlPats) {
     var art = document.createElement('article');
     art.className = e._cont ? 'entry cont' : 'entry';
 
@@ -622,8 +579,18 @@ document.addEventListener('keydown',event=>{ if(event.key==='Escape') hideMeanin
 window.addEventListener('resize',hideMeaning);
 window.addEventListener('scroll',hideMeaning,true);
 restoreSearch();
+// A direct grammar link needs only the morphology index. Reuse an existing
+// dictionary for glosses without forcing another large download.
+document.getElementById('tabBtnFirst').addEventListener('click',loadDictionary);
+if (/^#forms(?:\?|$)/.test(location.hash)) {
+    if ('caches' in window) caches.match(dictionaryURL,{cacheName:'tripura-data-dictionary'})
+        .then(hit=>{ if (hit) loadDictionary(); }).catch(()=>{});
+} else loadDictionary();
+
+
 
 searchInput.addEventListener('input', function () {
+    searchId++;
     clearTimeout(debounceTimer);
     schemeBox.checked = false;
     copyLink.disabled = !searchInput.value.trim();
@@ -644,7 +611,7 @@ clearBtn.addEventListener('click', function () {
 pasteBtn.addEventListener('click', function () {
     if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText()
-            .then(function (text) { schemeBox.checked = false; searchInput.value = String(text).trim(); runSearch(); })
+            .then(function (text) { schemeBox.checked = false; searchInput.value = String(text).trim(); runSearch(); document.dispatchEvent(new Event("lexiconpaste")); })
             .catch(function () { showToast('Clipboard access denied'); });
     } else {
         showToast('Clipboard unavailable');
@@ -681,6 +648,7 @@ function showToast(msg) {
 <!-- Generic UI Logic (Tabs, Folds) -->
 <script src="/static/ui-logic.js?v=3"></script>
 
-<script src="/static/kosha-forms.js?v=4"></script>
+<script src="/static/kosha-popular.js?v=2"></script>
+<script src="/static/kosha-forms.js?v=5"></script>
 </body>
 </html>

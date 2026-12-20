@@ -1,5 +1,5 @@
 'use strict';
-importScripts('/static/offline-data.js?v=1','/static/transliteration-engine.js','/static/kosha-morphology.js?v=1');
+importScripts('/static/offline-data.js?v=2','/static/transliteration-engine.js','/static/kosha-morphology.js?v=2');
 
 const index=loadKoshaData('forms','/static/morphology/forms-v1.bin',async response=>{
     const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
