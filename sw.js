@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version when the HTML, scripts or other bundled assets change.
-const shell = 'tripura-shell-14';
+const shell = 'tripura-shell-15';
 const pages = ['/', '/lipi', '/kosha', '/chandas', '/tithi'];
 const extras = [
     '/static/kosha-worker.js?v=2', '/static/offline-data.js?v=1',

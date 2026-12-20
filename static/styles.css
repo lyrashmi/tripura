@@ -2354,3 +2354,17 @@ input:is([type=checkbox],[type=radio]) { accent-color: var(--gold-700); }
     #repBody .row .k { max-width: 100%; }
     #repBody .rep-title { letter-spacing: .12em; }
 }
+#scan hgroup .ch-dev {
+    margin: 0;
+    font: 1.55rem/1.5 var(--font-dev);
+    color: var(--gold-600);
+}
+#scan hgroup h2 {
+    margin: 0;
+    font: 600 clamp(1.75rem, 5vw, 2.15rem)/1.2 var(--font-latin);
+    color: var(--gold-700);
+    overflow-wrap: anywhere;
+}
+#scan hgroup + .ornament { margin: 14px auto; gap: 10px; }
+#scan hgroup + .ornament .rule { width: 48px; }
+#scan hgroup + .ornament .gem { width: 5px; height: 5px; }

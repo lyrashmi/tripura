@@ -15,11 +15,16 @@
         el.onclick=action;
         return el;
     }
-    function heading(parent,m){
+    function heading(parent,m,withOrnament=false){
         const group=add(parent,'hgroup','');
         group.setAttribute("data-no-lookup","");
         add(group,'p',m.dev,'ch-dev').lang='sa';
         add(group,'h2',m.name);
+        if(withOrnament){
+            const ornament=add(parent,'div','','ornament');
+            ornament.setAttribute('aria-hidden','true');
+            for(const cls of ['rule','gem','rule']) add(ornament,'span','',cls);
+        }
     }
     let returnY=0,returnFocus;
     $('tabBtnSecond').addEventListener('click',()=>{
@@ -86,7 +91,7 @@
             if(!scans?.length) return;
             const status=scanSummary(detailed?result:{...result,alternatives:[]},!!$('compare').value);
             const guide=metreGuide(result,m===example);
-            if(m) heading(box,m);
+            if(m) heading(box,m,true);
             if(guide){
                 add(box,'p',guide,'metre-guide');
                 output.push(guide);
@@ -290,10 +295,7 @@
         box.replaceChildren();
         $('mobileMetre').value=m.name;
         for(const el of $('catalogue').children) el.setAttribute('aria-pressed',el.textContent===m.name);
-        heading(box,m);
-        const ornament=add(box,"div","","ornament");
-        ornament.setAttribute("aria-hidden","true");
-        for(const cls of ["rule","gem","rule"]) add(ornament,"span","",cls);
+        heading(box,m,true);
         const kind=!m.groups?'Śloka':m.patterns.length>1?'Two patterns':'Same pattern in each pāda';
         add(box,'p',kind+' · '+m.size+' syllables per pāda');
         add(box,'p',m.description);
