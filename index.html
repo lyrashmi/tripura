@@ -36,7 +36,7 @@
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
 
-<script defer src="/static/install.js?v=3"></script>
+<script defer src="/static/install.js?v=4"></script>
 <style>
 .page-home .brand-wrap {
     display: flex; align-items: center; gap: clamp(10px, 3vw, 22px);
@@ -45,7 +45,7 @@
 .page-home .brand { margin-right: auto; }
 .page-home .theme-toggle { position: static; flex-shrink: 0; }
 #install { flex: none; }
-@media (display-mode: standalone) { #install { display: none; } }
+@media (display-mode: standalone) { #install, footer { display: none; } }
 #installButton {
     display: inline-flex; gap: 8px; align-items: center; min-height: 44px;
     background: none; border: 0; cursor: pointer; color: var(--gold-700);

@@ -4,6 +4,7 @@
     const help = document.getElementById('installHelp');
     document.querySelector('.brand-wrap').append(section);
     const standalone = matchMedia('(display-mode: standalone)');
+    const footer = document.querySelector('.page-home footer');
     let promptEvent, installed = false;
 
     const flag = 'tripura.installed';
@@ -15,6 +16,7 @@
         } catch { /* Standalone detection still works without storage. */ }
     }
     function update() {
+        if (footer) footer.hidden = standalone.matches || !!navigator.standalone;
         if (standalone.matches || navigator.standalone) remember(true);
         section.hidden = installed || standalone.matches || navigator.standalone || !window.isSecureContext;
     }

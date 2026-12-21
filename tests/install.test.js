@@ -31,3 +31,31 @@ for (const [userAgent, expected] of [
         assert.match(elements.installHelp.textContent, expected);
     });
 }
+
+test('homepage footer follows the current display mode even after installation', () => {
+    const footer = {};
+    let change;
+    const display = { matches: false, addEventListener(_, fn) { change = fn; } };
+    const navigator = { standalone: false };
+    vm.runInNewContext(script, {
+        navigator,
+        localStorage: { getItem: () => '1', setItem() {} },
+        document: {
+            getElementById: () => ({}),
+            querySelector: selector => selector === '.page-home footer' ? footer : { append() {} },
+            addEventListener() {},
+        },
+        window: { isSecureContext: true, addEventListener() {} },
+        matchMedia: () => display,
+    });
+    assert.equal(footer.hidden, false);
+    display.matches = true;
+    change();
+    assert.equal(footer.hidden, true);
+    display.matches = false;
+    change();
+    assert.equal(footer.hidden, false);
+    navigator.standalone = true;
+    change();
+    assert.equal(footer.hidden, true);
+});
