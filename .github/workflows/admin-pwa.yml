@@ -1,0 +1,56 @@
+name: Admin PWA display
+on:
+  push:
+    branches: [admin-pwa-2a410a54]
+    paths: ['.github/workflows/admin-pwa.yml']
+permissions: {}
+concurrency: tripura-vps
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -eu
+            if [ "$(id -u)" = 0 ]; then run=bash; else run="sudo -n bash"; fi
+            $run <<'RELEASE'
+            set -eu
+            cd /opt/tripura-admin/templates
+            original=4e157059ac7e252c54337fd16fa3eed248fc7198c92912526f472bd8077c9fb9
+            updated=2a410a54cdc871e3d09c57b6c5b53f1f7a54ad66f8d1a291f3ed358248a55d2e
+            if echo "$updated  install.html" | sha256sum -c --status; then exit 0; fi
+            echo "$original  install.html" | sha256sum -c -
+            tmp=$(mktemp -d /opt/tripura-before-pwa.XXXXXXXX)
+            cp -p install.html "$tmp/"
+            sed 's/^#appbar \[hidden\],#installApp\[hidden\]{display:none}$/#appbar [hidden]{display:none}\n#installApp[hidden]{display:none!important}\n@media (display-mode:standalone),(display-mode:window-controls-overlay),(display-mode:minimal-ui){#installApp{display:none!important}}/;s/^\.login #installApp{/\.login #installApp:not([hidden]){/' install.html > "$tmp/new"
+            echo "$updated  $tmp/new" | sha256sum -c -
+            chmod 644 "$tmp/new"
+            trap 'cp -p "$tmp/install.html" install.html; systemctl restart tripura-admin' ERR
+            mv "$tmp/new" install.html
+            systemctl restart tripura-admin
+            curl -fsS --retry 5 --retry-all-errors --retry-delay 1 --unix-socket /run/tripura-admin/app.sock http://localhost/admin -o "$tmp/page"
+            grep -qF '#installApp[hidden]{display:none!important}' "$tmp/page"
+            rm "$tmp/page"
+            RELEASE
+      - run: |
+          curl -fsSL https://tripura.io/admin -o page
+          grep -qF '#installApp[hidden]{display:none!important}' page
+          python3 - <<'PY'
+          import subprocess,pathlib
+          page=open('page').read()
+          part=page[page.index('<aside id=appbar'):]
+          part=part.split('</script>')[0]+'</script>'
+          for cls in ['login','bar']:
+            for mode in ['browser','ios','standalone']:
+              setup={'browser':'','ios':'Object.defineProperty(navigator,"standalone",{value:true})','standalone':'window.matchMedia=()=>({matches:true,addEventListener(){}})'}[mode]
+              p=pathlib.Path('test.html')
+              p.write_text(f'<body><script>{setup}</script><div class="{cls}"><button id=installApp hidden>Install</button></div>'+part+'<script>document.title=installApp.offsetWidth?"visible":"hidden"</script>')
+              out=subprocess.check_output(['google-chrome','--headless','--no-sandbox','--dump-dom',p.resolve().as_uri()],stderr=subprocess.DEVNULL,text=True)
+              assert ('<title>visible</title>' if mode=='browser' else '<title>hidden</title>') in out,(cls,mode)
+              print(cls,mode,'passed')
+          PY
