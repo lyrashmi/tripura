@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version when the HTML, scripts or other bundled assets change.
-const shell = 'tripura-shell-22';
+const shell = 'tripura-shell-31';
 const pages = ['/', '/lipi', '/kosha', '/chandas', '/tithi'];
 const extras = [
     '/static/lexicon-worker.js?v=1', '/static/kosha-worker.js?v=3', '/static/offline-data.js?v=2',
@@ -8,6 +8,7 @@ const extras = [
     '/static/lookup-words.txt?v=3', '/favicon/maskable-512.png',
     '/favicon/android-chrome-192x192.png', '/favicon/android-chrome-512x512.png',
     '/static/fonts/noto-serif-vedic.ttf',
+    '/static/fonts/noto-sans-newa-400.woff2',
     ...[400,500,600,700].flatMap(weight=>['latin','latin-ext'].map(
         script=>`/static/fonts/eb-garamond-${script}-${weight}.woff2`)),
     ...[

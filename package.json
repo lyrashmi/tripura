@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "build-seo.js",
   "scripts": {
+    "dev": "node dev-server.js",
     "test": "node --test tests/*.test.js",
     "enrich:fetch": "python3 enrichment/index.py fetch",
     "enrich:parse": "python3 enrichment/index.py parse",

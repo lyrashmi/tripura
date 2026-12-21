@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Sanskrit definitions, roots and sandhi analysis.">
 <title>Monier-Williams · Sanskrit-English Dictionary</title>
-<!--# set var="asset_version" value="ui-17" -->
+<!--# set var="asset_version" value="ui-21" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
-<link rel="stylesheet" href="/static/kosha-forms.css?v=13">
+<link rel="stylesheet" href="/static/kosha-forms.css?v=19">
 </head>
 
 <body class="page-dict">
@@ -119,23 +119,36 @@
 
   <!-- ══════════ TOOLS ══════════ -->
 <div id="tabSecond" class="hidden">
-    <div class="panel pad" style="animation:rise .6s ease .06s both;">
-        <!-- Added id="foldHead" role="button" tabindex="0" aria-controls="foldBody" aria-expanded="true" and flex styling for the arrow -->
-        <div class="sec-head" data-heading id="foldHead" role="button" tabindex="0" aria-controls="foldBody" aria-expanded="true" style="display: flex; align-items: center; cursor: pointer;">
+    <details class="panel pad kosha-tool">
+        <summary class="sec-head" data-heading>
             <span class="num">I</span>
             <span class="sec-title">Māheśvara Sūtras</span>
-            <span class="sec-dev">माहेश्वरसूत्राणि</span>
+            <span class="sec-dev" lang="sa">माहेश्वरसूत्राणि</span>
             <span class="sec-rule"></span>
-            
-            <!-- Added the collapsible arrow icon -->
-            <span class="fold-arrow" id="foldArrow" aria-hidden="true"></span>
-        </div>
-
-        <!-- Wrapped the include in the foldBody container -->
-        <div class="fold-body open" id="foldBody">
-            <!--# include virtual="/includes/maheshvara-sutras.html" -->
-        </div>
-    </div>
+            <span class="fold-arrow" aria-hidden="true"></span>
+        </summary>
+        <!--# include virtual="/includes/maheshvara-sutras.html" -->
+    </details>
+    <details class="panel pad kosha-tool">
+        <summary class="sec-head" data-heading>
+            <span class="num">II</span>
+            <span class="sec-title">Dhātu &amp; Gaṇa / Lakāra Reference</span>
+            <span class="sec-dev" lang="sa">धातुपाठः / लकाराः</span>
+            <span class="sec-rule"></span>
+            <span class="fold-arrow" aria-hidden="true"></span>
+        </summary>
+        <!--# include virtual="/includes/verb-reference.html" -->
+    </details>
+    <details class="panel pad kosha-tool">
+        <summary class="sec-head" data-heading>
+            <span class="num">III</span>
+            <span class="sec-title">Vibhakti &amp; Kāraka Quick Reference</span>
+            <span class="sec-dev" lang="sa">विभक्ति-कारक-परिचयः</span>
+            <span class="sec-rule"></span>
+            <span class="fold-arrow" aria-hidden="true"></span>
+        </summary>
+        <!--# include virtual="/includes/case-reference.html" -->
+    </details>
 </div>
 <!--# set var="footer_text" value="tripura.io" -->
 <!--# include virtual="/includes/footer.html" -->
@@ -585,7 +598,7 @@ restoreSearch();
 // A direct grammar link needs only the morphology index. Reuse an existing
 // dictionary for glosses without forcing another large download.
 document.getElementById('tabBtnFirst').addEventListener('click',loadDictionary);
-if (/^#forms(?:\?|$)/.test(location.hash)) {
+if (/^#(?:forms|tools)(?:\?|$)/.test(location.hash)) {
     if ('caches' in window) caches.match(dictionaryURL,{cacheName:'tripura-data-dictionary'})
         .then(hit=>{ if (hit) loadDictionary(); }).catch(()=>{});
 } else loadDictionary();
@@ -652,7 +665,10 @@ function showToast(msg) {
 <script src="/static/ui-logic.js?v=3"></script>
 
 <script src="/static/kosha-popular.js?v=4"></script>
-<script src="/static/kosha-forms.js?v=5"></script>
 <script defer data-load='<!--# echo var="request_id" -->' src="/static/tool-tabs.js?v=1"></script>
+<script src="/static/morphology/examples.js?v=1"></script>
+<script src="/static/kosha-lessons.js?v=1"></script>
+<script src="/static/kosha-forms.js?v=6"></script>
+<script src="/static/kosha-tools.js?v=4"></script>
 </body>
 </html>

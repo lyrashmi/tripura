@@ -123,3 +123,18 @@ test('worker loads only static assets, accepts early requests and reports fetch 
     assert.equal(result.paths[0][0].readings[0].stem,'rAma');
     assert.equal((await run(false))[0].type,'error');
 });
+
+test('teaching tables match Heritage stems, cases, tenses, persons and numbers',()=>{
+    const tables=vm.runInNewContext(data('examples.js').toString()+'\nkoshaTables');
+    for(const [key,rows] of Object.entries(tables)){
+        for(const [row,forms] of Object.entries(rows)){
+            const verb=/[012]$/.test(row);
+            const tags=verb ? [row.slice(0,-1),['trd','snd','fst'][row.at(-1)],'para'] : [row];
+            forms.forEach((word,n)=>{
+                if(!word) return;
+                assert.ok(index.lookup(word).some(r=>r.stem.split('#')[0]===key &&
+                    [...tags,['sg','du','pl'][n]].every(tag=>r.features.includes(tag))),key+' '+row+' '+word);
+            });
+        }
+    }
+});

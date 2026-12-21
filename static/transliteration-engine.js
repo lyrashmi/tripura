@@ -3,6 +3,7 @@
 const devToIastMap = {
     'अ':'a','आ':'ā','इ':'i','ई':'ī','उ':'u','ऊ':'ū',
     'ऋ':'ṛ','ॠ':'ṝ','ऌ':'ḷ','ॡ':'ḹ',
+    'ऎ':'ĕ','ऒ':'ŏ','ॆ':'ĕ','ॊ':'ŏ',
     'ए':'e','ऐ':'ai','ओ':'o','औ':'au',
     'ा':'ā','ि':'i','ी':'ī','ु':'u','ू':'ū',
     'ृ':'ṛ','ॄ':'ṝ','ॢ':'ḷ','ॣ':'ḹ',
@@ -23,7 +24,7 @@ const devToIastMap = {
 
 const iastToDevMap = {
     'a':'अ','ā':'आ','i':'इ','ī':'ई','u':'उ','ū':'ऊ',
-    'ṛ':'ऋ','ṝ':'ॠ','ḷ':'ऌ','ḹ':'ॡ','e':'ए','ai':'ऐ','o':'ओ','au':'औ',
+    'ṛ':'ऋ','ṝ':'ॠ','ḷ':'ऌ','ḹ':'ॡ','ĕ':'ऎ','ŏ':'ऒ','e':'ए','ai':'ऐ','o':'ओ','au':'औ',
     'k':'क','kh':'ख','g':'ग','gh':'घ','ṅ':'ङ',
     'c':'च','ch':'छ','j':'ज','jh':'झ','ñ':'ञ',
     'ṭ':'ट','ṭh':'ठ','ḍ':'ड','ḍh':'ढ','ṇ':'ण',
@@ -37,14 +38,14 @@ const iastToDevMap = {
 const iastVowelMatra = {
     'ā':'ा','i':'ि','ī':'ी','u':'ु','ū':'ू',
     'ṛ':'ृ','ṝ':'ॄ','ḷ':'ॢ','ḹ':'ॣ',
-    'e':'े','ai':'ै','o':'ो','au':'ौ'
+    'ĕ':'ॆ','ŏ':'ॊ','e':'े','ai':'ै','o':'ो','au':'ौ'
 };
 
 const consonants = new Set(['k','kh','g','gh','ṅ','c','ch','j','jh','ñ','ṭ','ṭh','ḍ','ḍh','ṇ','t','th','d','dh','n','p','ph','b','bh','m','y','r','l','v','ś','ṣ','s','h','ḻ']);
-const vowels = new Set(['a','ā','i','ī','u','ū','ṛ','ṝ','ḷ','ḹ','e','ai','o','au']);
+const vowels = new Set(['a','ā','i','ī','u','ū','ṛ','ṝ','ḷ','ḹ','ĕ','ŏ','e','ai','o','au']);
 
 const CONSONANT_SET = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ';
-const MATRA_SET = 'ािीुूृॄॢॣेैोौ';
+const MATRA_SET = 'ािीुूृॄॢॣॆॊेैोौ';
 
 // FIX: Added `ch !== ''` to prevent empty strings from matching in `.includes()`
 const isConsonant = ch => ch !== '' && CONSONANT_SET.includes(ch);
@@ -70,7 +71,7 @@ function devanagariToIAST(input) {
     return result;
 }
 function iastToDevanagari(input) {
-    input = input.normalize('NFC').replace(/[AĀIĪUŪṚṜḶḸḺEOKHGṄCJÑṬḌṆTDNPBMYRLVŚṢSṂḤ]/g, ch => ch.toLowerCase());
+    input = input.normalize('NFC').replace(/[ṁṀ]/g,'ṃ').replace(/[ĔŎAĀIĪUŪṚṜḶḸḺEOKHGṄCJÑṬḌṆTDNPBMYRLVŚṢSṂḤ]/g, ch => ch.toLowerCase());
     let result = '';
     let i = 0;
 

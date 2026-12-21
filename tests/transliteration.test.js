@@ -49,14 +49,14 @@ test('reference chart inserts signs at the IAST cursor after switching direction
         },
         createElement: () => ({addEventListener(event, handler) { this[event] = handler; }})
     };
-    const ui = {mode: () => 'standard', document, inputText, direction: 'devToIast', transliterate() {}};
-    vm.runInNewContext(html.slice(html.indexOf('const vowelData'), html.indexOf("vedicPanel.addEventListener('change'")), ui);
+    const ui = {Lipi:{encode:text=>text}, mode: () => 'standard', document, inputText, from:'dev', to:'iast', scripts:{dev:['','sa'],iast:['','sa-Latn']}, transliterate() {}};
+    vm.runInNewContext(html.slice(html.indexOf('const vowelData'), html.indexOf("vedicPanel.addEventListener('change'")) + ";buildRefGrid('specialGrid', specialData)", ui);
     const click = sign => grids.specialGrid.find(item => item.innerHTML.includes('>' + sign + '<')).click();
     inputText.value = 'क';
     inputText.selectionStart = inputText.selectionEnd = 1;
     click('्');
     assert.equal(inputText.value, 'क्');
-    ui.direction = 'iastToDev';
+    ui.from = 'iast';
     for (const [sign, expected] of [['ं','kaṃ'], ['ः','kaḥ'], ['ँ','kam̐'], ['्','k'], ['।','ka।'], ['॥','ka॥']]) {
         inputText.value = 'ka test';
         inputText.selectionStart = inputText.selectionEnd = 2;

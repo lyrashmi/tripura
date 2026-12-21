@@ -1,0 +1,51 @@
+/* github.com/virtualvinodh/satisarsharada @ a8fb130, see fonts/satisar-sharada-OFL.txt */
+@font-face {
+    font-family: 'Satisar Sharada';
+    src: url('/static/fonts/satisar-sharada-400.woff2') format('woff2');
+    font-display: swap;
+    font-weight: 400;
+    unicode-range: U+11180-111DF,U+0951-0952,U+1CD0-1CFF,U+25CC,U+A8F3;
+}
+:root { --font-sharada: 'Satisar Sharada', 'Lipi Vedic', var(--font-dev); }
+[lang="sa-Shrd"], .vedic-tools [lang="sa-Shrd"] {
+    font-family: var(--font-sharada);
+    font-weight: 400;
+    line-height: 2.2;
+}
+textarea.sharada-font { font: 1.4rem/2.3 var(--font-sharada); }
+.ref-item [lang="sa-Shrd"] { font: 1.4rem/2 var(--font-sharada); }
+.ref-item [lang="sa"] { font-family: var(--font-dev); }
+.ref-item [lang="sa-Latn"] { font-family: 'Lipi Vedic',var(--font-latin); }
+@media (max-width: 500px) {
+    .direction-bar { gap: 6px; }
+    .direction-label { padding-inline: 9px; letter-spacing: .07em; }
+}
+@media (max-width: 360px) {
+    .direction-bar { gap: 4px; }
+    .direction-label { font-size: .75rem; letter-spacing: .03em; padding-inline: 5px; gap: .4em; }
+    .direction-bar .swap-btn { width: 40px; height: 40px; }
+}
+/* Ek Type Nithya Ranjana NU 1.000 and Noto Sans Newa, OFL licences in fonts/. */
+@font-face {
+    font-family: 'Nithya Ranjana NU';
+    font-weight: 400;
+    src: url('/static/fonts/nithya-ranjana-400.woff2') format('woff2');
+    font-display: swap;
+    unicode-range: U+11400-1147F;
+}
+@font-face {
+    font-family: 'Noto Sans Newa';
+    src: url('/static/fonts/noto-sans-newa-400.woff2') format('woff2');
+    font-display: swap;
+    unicode-range: U+11400-1147F;
+}
+:root { --font-newar: 'Nithya Ranjana NU', 'Noto Sans Newa', 'Lipi Vedic', var(--font-dev); }
+[lang="sa-Newa"], .vedic-tools [lang="sa-Newa"], .ref-item [lang="sa-Newa"] {
+    font: 400 1.25rem/2.2 var(--font-newar);
+    font-synthesis: none;
+}
+textarea.newar-font { font: 400 1.35rem/2.3 var(--font-newar); }
+/* A fallback for just the nukta splits its syllable across shaping runs. */
+[lang="sa-Newa"].newar-nukta, .ref-item [lang="sa-Newa"].newar-nukta {
+    font-family: 'Noto Sans Newa', 'Lipi Vedic', var(--font-dev);
+}

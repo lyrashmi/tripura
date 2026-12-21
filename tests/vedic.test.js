@@ -3,12 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ctx = {};
-for (const name of ['transliteration-engine','vedic-accents'])
+for (const name of ['transliteration-engine','vedic-accents','lipi-scripts'])
     vm.runInNewContext(fs.readFileSync(require.resolve('../static/'+name+'.js'),'utf8'),ctx);
 const convert = (str, direction, mode) => ctx.transliterateVedic(str,{direction,mode});
 const latin = (str, mode='scholarly') => convert(str,'devToIast',mode).text;
 const dev = (str, mode='scholarly') => convert(str,'iastToDev',mode).text;
 const ortho = 'orthographic';
+const lipi = vm.runInNewContext('Lipi',ctx);
 
 // Aufrecht, RV Saṃhitā, GRETIL. Retain the source's sandhi and spacing.
 // https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_Rgveda-edAufrecht.htm
@@ -25,6 +26,13 @@ for (const [verse,source,written,scholarly] of [
     assert.equal(latin(source,ortho),written.normalize('NFC'));
     assert.equal(latin(source),scholarly.normalize('NFC'));
     for (const [form,mode] of [[written,ortho],[scholarly,'scholarly']]){
+        const newar=lipi.convert(source,'dev','newar',mode).text;
+        assert.equal(lipi.convert(newar,'newar','iast',mode).text,form.normalize('NFC'));
+        assert.equal(lipi.convert(form,'iast','newar',mode).text,newar);
+        const shr=lipi.convert(source,"dev","sharada",mode).text;
+        assert.equal(lipi.convert(shr,"sharada","dev",mode).text,source);
+        assert.equal(lipi.convert(shr,"sharada","iast",mode).text,form.normalize("NFC"));
+        assert.equal(lipi.convert(form,"iast","sharada",mode).text,shr);
         for (const input of [form,form.normalize('NFD'),form.toUpperCase()])
             assert.equal(dev(input,mode),source);
     }
@@ -137,4 +145,72 @@ test('retroflex consonant and vocalic l stay distinct in each mode',()=>{
         assert.equal(latin(source,mode),text);
         assert.equal(dev(text,mode),source);
     }
+});
+
+test('Śāradā script pairs, signs and UTF-16 accent editing',()=>{
+    const sample='शारदा क्ष ज्ञ १२३। ॐ';
+    const shr='𑆯𑆳𑆫𑆢𑆳 𑆑𑇀𑆰 𑆘𑇀𑆚 𑇑𑇒𑇓𑇅 𑇄';
+    assert.equal(lipi.sharada(sample),shr);
+    assert.equal(lipi.convert(shr,'sharada','dev','standard').text,sample);
+    assert.equal(lipi.convert('śāradā','iast','sharada','standard').text,'𑆯𑆳𑆫𑆢𑆳');
+    assert.equal(lipi.convert('𑆯𑆳𑆫𑆢𑆳','sharada','iast','standard').text,'śāradā');
+    const text=lipi.sharada('क ग्नि');
+    const edit=lipi.edit(text,text.length,text.length,'sharada',ortho,'॑');
+    const marked=text.slice(0,edit.start)+edit.text+text.slice(edit.end);
+    assert.equal(marked,text+'॑');
+    const remove=lipi.edit(marked,marked.length,marked.length,'sharada',ortho,'');
+    assert.equal(marked.slice(0,remove.start)+remove.text+marked.slice(remove.end),text);
+});
+
+test('Śāradā preserves orthographic numerals and source diagnostic offsets',()=>{
+    const source=lipi.sharada('१२ 12 अ॒');
+    const written=lipi.convert(source,'sharada','iast',ortho).text;
+    assert.equal(lipi.convert(written,'iast','sharada',ortho).text,source);
+    const [warning]=lipi.convert(source,'sharada','iast','scholarly').diagnostics;
+    assert.equal(source.slice(warning.start,warning.end),lipi.sharada('अ॒'));
+});
+
+test('Śāradā consonants with every vowel sign and virāma round trip through IAST',()=>{
+    for(const consonant of 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलळवशषसह'){
+        for(const sign of ['',...'ािीुूृॄॢॣेैोौ्ॆॊ']){
+            const source=lipi.sharada(consonant+sign);
+            for(const mode of ['standard','scholarly',ortho]){
+                const roman=lipi.convert(source,'sharada','iast',mode).text;
+                assert.equal(lipi.convert(roman,'iast','sharada',mode).text,source,mode+' '+roman);
+            }
+        }
+    }
+});
+
+test('Lipi accepts equivalent input and respects exact transcription',()=>{
+    assert.equal(lipi.sharada('क़ ख़ ग़ ज़ ड़ ढ़ फ़ य़ ऱ ऴ'),lipi.sharada('क़ ख़ ग़ ज़ ड़ ढ़ फ़ य़ ऱ ऴ'));
+    assert.equal(lipi.sharada('ऎ ऒ कॆ कॊ'),'𑆍𑇌 𑆏𑇌 𑆑𑆼𑇌 𑆑𑆾𑇌');
+    for(const mode of ['standard','scholarly',ortho]){
+        for(const text of ['saṁskṛtam','SAṀSKṚTAM','saṃskṛtam'.normalize('NFD')])
+            assert.equal(lipi.convert(text,'iast','dev',mode).text,'संस्कृतम्');
+        const digits=mode===ortho?'123':'१२३';
+        assert.equal(lipi.convert('123','iast','dev',mode).text,digits);
+        assert.equal(lipi.convert('123','iast','sharada',mode).text,lipi.sharada(digits));
+        assert.equal(lipi.convert('𑆏𑆀','sharada','dev',mode).text,mode===ortho?'ओँ':'ॐ');
+        const line='🪷 क्ष॒त्र।\nज्ञ॑ १॥';
+        assert.equal(lipi.convert(lipi.sharada(line),'sharada','dev',mode).text,line);
+    }
+});
+
+test('all twelve Lipi directions use real Unicode script text',()=>{
+    const words={dev:'संस्कृतम्',iast:'saṃskṛtam',sharada:'𑆱𑆁𑆱𑇀𑆑𑆸𑆠𑆩𑇀',newar:'𑐳𑑄𑐳𑑂𑐎𑐺𑐟𑐩𑑂'};
+    for(const mode of ['standard','scholarly',ortho])
+        for(const [from,input] of Object.entries(words))
+            for(const [to,expected] of Object.entries(words))
+                if(from!==to) assert.equal(lipi.convert(input,from,to,mode).text,expected,from+' → '+to);
+});
+
+test('Newar marks, digits and editing preserve surrounding conjuncts',()=>{
+    const source='ॐ क्ष ज्ञ १२३। ळ॑ ॥';
+    const word=lipi.encode(source,'newar');
+    assert.equal(word,'𑑉 𑐎𑑂𑐲 𑐖𑑂𑐘 𑑑𑑒𑑓𑑋 𑐮𑑆॑ 𑑌');
+    assert.equal(lipi.convert(word,'newar','dev',ortho).text,source);
+    const start=word.indexOf('𑐮');
+    const edit=lipi.edit(word,start,start+4,'newar',ortho,'');
+    assert.equal(word.slice(0,edit.start)+edit.text+word.slice(edit.end),word.replace('॑',''));
 });

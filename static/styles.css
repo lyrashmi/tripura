@@ -332,6 +332,34 @@ footer .dev {
     border-color: var(--line);
     box-shadow: var(--shadow-soft);
 }
+/* Let the selected name size the original pill. The native picker covers it. */
+.direction-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .55em;
+    min-height: 40px;
+    transition-property: background-color, border-color, color, box-shadow;
+}
+.direction-label::after {
+    content: "";
+    width: .38em;
+    height: .38em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-.1em) rotate(45deg);
+}
+.direction-label select {
+    min-width: 0;
+    padding: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+.direction-label:focus-within { outline: 2px solid var(--gold-700); outline-offset: 3px; }
 .swap-btn {
     flex-shrink: 0;
     display: grid;
@@ -2322,7 +2350,7 @@ input:is([type=checkbox],[type=radio]) { accent-color: var(--gold-700); }
 .switch input:focus-visible + .track { outline: 2px solid var(--gold-700); outline-offset: 3px; }
 .subtitle, .tool-desc, .editor-title, .ch-intro { text-wrap: balance; }
 .ch-intro { font-size: 1.02rem; line-height: 1.55; margin-bottom: 16px; }
-.field :is(input:not([type=checkbox]),select) { border-radius: 14px; min-height: 44px; }
+.field input:not([type=checkbox]) { border-radius: 14px; min-height: 44px; }
 :is(.vedic-panel,#learnMetre,#mnemonic,.forms-guide) > summary {
     font: 600 1.05rem/1.5 var(--font-latin);
 }
@@ -2377,3 +2405,41 @@ input:is([type=checkbox],[type=radio]) { accent-color: var(--gold-700); }
 #scan hgroup + .ornament { margin: 14px auto; gap: 10px; }
 #scan hgroup + .ornament .rule { width: 48px; }
 #scan hgroup + .ornament .gem { width: 5px; height: 5px; }
+
+/* Native controls whose options or value can change outside the picker. */
+:is(.chandas, .field, .loc-coord, .sutra-picker, .lesson-fields) select {
+    --picker-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23794309' stroke-width='1.5'/%3E%3C/svg%3E");
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 32px 9px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--picker-arrow) right 14px center / 9px 6px no-repeat, linear-gradient(135deg,#fdf6e3,var(--gold-100));
+    color: var(--gold-700);
+    box-shadow: var(--shadow-soft);
+    font: 600 .95rem/1.4 var(--font-text);
+    cursor: pointer;
+}
+[data-theme="dark"] :is(.chandas, .field, .loc-coord, .sutra-picker, .lesson-fields) select {
+    background-image: var(--picker-arrow), linear-gradient(135deg,var(--gold-500),var(--gold-300));
+    color: #1a1612;
+    border-color: var(--gold-400);
+}
+.chandas select#script, .lesson-fields label:not(:first-child) select {
+    background: var(--picker-arrow) right 14px center / 9px 6px no-repeat;
+    color: var(--ink-soft);
+    box-shadow: none;
+    border-color: var(--line-soft);
+}
+:is(.chandas,.lesson-fields,.sutra-picker) select { font-size: .9rem; letter-spacing: normal; text-transform: none; }
+@media (max-width: 640px) {
+    .chandas select:is(#compare,#script,#mobileMetre), .lesson-fields select, .sutra-picker #sutra-choice {
+        font-size: .85rem; width: 100%; padding-inline: 12px 30px;
+        line-height: 1.5; min-height: 44px;
+    }
+}
+:is(.chandas, .field, .loc-coord, .sutra-picker, .lesson-fields) option {
+    color: var(--ink);
+    background-color: var(--card-bg);
+    text-transform: none;
+}

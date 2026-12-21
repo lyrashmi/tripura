@@ -88,6 +88,12 @@
         link(add(parent,'p','','lemma'),key,label);
         const description = describe(reading);
         add(parent,'p',reading.pronoun ? description.replace(/^nominal/,'pronoun') : description,'grammar');
+        for (const tag of reading.features) {
+            const href = koshaLessons.route(tag,key);
+            if (!href) continue;
+            const a = add(parent,'a',grammar[tag] || tag.replace('class','Class '),'lesson');
+            a.href = href;
+        }
         gloss(parent,key,root);
     }
     function split(path) {

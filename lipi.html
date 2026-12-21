@@ -3,14 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Devanāgarī ↔ IAST - Sanskrit Transliteration Tool">
+<meta name="description" content="Transliterate Sanskrit between Devanāgarī, IAST, Śāradā and Newar, including Vedic accents.">
 <title>Devanāgarī ↔ IAST - Sanskrit Transliteration Tool</title>
-<!--# set var="asset_version" value="ui-13" -->
+<!--# set var="asset_version" value="ui-19" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
+<link rel="preload" href="/static/fonts/satisar-sharada-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/nithya-ranjana-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/lipi.css?v=7">
 </head>
 
 <body>
@@ -28,13 +31,19 @@
 
     <div class="panel main-panel">
         <div class="direction-bar">
-            <span class="direction-label active" id="labelFrom">Devanāgarī</span>
+            <span class="direction-label active">
+                <span aria-hidden="true"></span>
+                <select id="labelFrom" aria-label="Input script"></select>
+            </span>
             <button class="swap-btn" id="swapBtn" title="Swap direction" aria-label="Swap direction">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M7 16l-4-4 4-4"/><path d="M17 8l4 4-4 4"/><path d="M3 12h18"/>
                 </svg>
             </button>
-            <span class="direction-label" id="labelTo">IAST</span>
+            <span class="direction-label">
+                <span aria-hidden="true"></span>
+                <select id="labelTo" aria-label="Output script"></select>
+            </span>
         </div>
 
         <details class="vedic-panel" id="vedicPanel">
@@ -122,7 +131,7 @@
                 <h2 class="ref-section-title">Vedic accents · Svara</h2>
                 <p>Vedic accents show how the voice changes pitch. Try the opening of the Ṛgveda
                 (book 1, hymn 1, verse 1).</p>
-                <p><span lang="sa">अ॒ग्निमी॑ळे</span> → agn<strong>í</strong>mīḷe</p>
+                <p><span id="verseScript" lang="sa" data-no-lookup>अ॒ग्निमी॑ळे</span> → agn<strong>í</strong>mīḷe</p>
                 <p>Start low on <strong>a</strong> (anudātta), rise to <strong>í</strong> (udātta),
                 then let your voice fall on <strong>ī</strong> (svarita).</p>
                 <p>In the Śākala Ṛgveda, the stroke below marks low pitch and the stroke above marks a fall.
@@ -145,12 +154,17 @@
 
 
 
+<script src="/static/lipi-scripts.js?v=4"></script>
 <script>
-
-
 /* ================= UI LOGIC ================= */
 
-let direction = 'devToIast';
+const scripts = {
+    dev: ['Devanāgarī','sa','dev-font'],
+    iast: ['IAST','sa-Latn','latin-font'],
+    sharada: ['Śāradā','sa-Shrd','sharada-font'],
+    newar: ['Newar','sa-Newa','newar-font']
+};
+let from='dev', to='iast';
 
 const inputText  = document.getElementById('inputText');
 const outputText = document.getElementById('outputText');
@@ -167,14 +181,27 @@ const toast      = document.getElementById('toast');
 const refToggle  = document.getElementById('refToggle');
 const refContent = document.getElementById('refContent');
 
-function applyFonts() {
-    if (direction === 'devToIast') {
-        inputText.className = 'dev-font';   inputText.lang = 'sa';
-        outputText.className = 'latin-font'; outputText.lang = 'sa-Latn';
-    } else {
-        inputText.className = 'latin-font';  inputText.lang = 'sa-Latn';
-        outputText.className = 'dev-font';   outputText.lang = 'sa';
+for(const [key,[name]] of Object.entries(scripts)){
+    labelFrom.add(new Option(name,key));
+    labelTo.add(new Option(name,key));
+}
+function refreshPair(){
+    labelFrom.value=from;
+    labelTo.value=to;
+    for (const select of [labelFrom,labelTo])
+        select.previousElementSibling.textContent=select.selectedOptions[0].text;
+    const pair=scripts[from][0]+' ↔ '+scripts[to][0];
+    document.querySelector('h1').textContent=pair;
+    document.title=pair+' - Sanskrit Transliteration Tool';
+    for(const [key,editor,title,role] of [[from,inputText,fromTitle,'Input'],[to,outputText,toTitle,'Output']]){
+        const [name,lang,style]=scripts[key];
+        editor.className=style;
+        editor.lang=lang;
+        editor.placeholder=(role==='Input'?'Enter ':'Output · ')+name+'…';
+        title.textContent=role+' · '+name;
     }
+    updateTools();
+    transliterate();
 }
 
 const vedicPanel = document.getElementById('vedicPanel');
@@ -189,13 +216,19 @@ const hints = {
 };
 
 function updateTools(){
+    buildRefGrid('specialGrid',specialData);
+    const verse=document.getElementById('verseScript');
+    const exampleScript=from==='iast'?to:from;
+    verse.lang=scripts[exampleScript][1];
+    verse.classList.toggle('newar-nukta',exampleScript==='newar');
+    verse.textContent=Lipi.encode('अ॒ग्निमी॑ळे',exampleScript);
     buildRefGrid('vowelGrid', vowelData);
     buildRefGrid('consonantGrid', consonantData);
     const active = mode() !== 'standard';
     document.getElementById('vedicBadge').textContent = active ? ' · '+mode() : '';
-    document.getElementById('vedicHint').textContent = hints[mode()];
+    document.getElementById('vedicHint').textContent = to!=='iast' && from!=='iast' ? 'Between Indic scripts, written pitch marks stay on the same syllables.' : hints[mode()];
     document.getElementById('vedicTools').hidden = !active;
-    const tools = direction==='devToIast'
+    const tools = from!=='iast'
         ? [['अ॒','Anudātta','\u0952'],['अ॑','Svarita','\u0951']]
         : mode()==='scholarly'
             ? [['á','Udātta','\u0301'],['à','Independent svarita','\u0300']]
@@ -203,8 +236,8 @@ function updateTools(){
     [accentOne,accentTwo].forEach((btn,i)=>{
         const [sample,label,mark]=tools[i];
         const sign=document.createElement('span');
-        sign.lang=direction==='devToIast' ? 'sa' : 'sa-Latn';
-        sign.textContent=sample;
+        sign.lang=scripts[from][1];
+        sign.textContent=Lipi.encode(sample,from);
         sign.setAttribute('aria-hidden','true');
         btn.replaceChildren(sign,label);
         btn.dataset.mark=mark;
@@ -212,30 +245,31 @@ function updateTools(){
 }
 
 function transliterate() {
-    const {text,diagnostics}=transliterateVedic(inputText.value,{direction,mode:mode()});
+    const {text,diagnostics}=Lipi.convert(inputText.value,from,to,mode());
     outputText.value=text;
+    for(const editor of [inputText,outputText])
+        editor.classList.toggle('newar-nukta',editor.lang==='sa-Newa' && editor.value.includes('𑑆'));
     vedicNotice.textContent=[...new Set(diagnostics.map(d=>d.message))].join(' ');
     vedicNotice.hidden=!diagnostics.length;
-    charCount.textContent = inputText.value.length + ' character' + (inputText.value.length === 1 ? '' : 's');
+    const count=Array.from(inputText.value).length;
+    charCount.textContent = count + ' character' + (count === 1 ? '' : 's');
 }
 
 function swapDirection() {
-    direction = direction === 'devToIast' ? 'iastToDev' : 'devToIast';
-    const devFirst = direction === 'devToIast';
-    labelFrom.textContent = devFirst ? 'Devanāgarī' : 'IAST';
-    labelTo.textContent   = devFirst ? 'IAST' : 'Devanāgarī';
-    fromTitle.textContent = devFirst ? 'Input · Devanāgarī' : 'Input · IAST';
-    toTitle.textContent   = devFirst ? 'Output · IAST' : 'Output · Devanāgarī';
-    inputText.placeholder  = devFirst ? 'Enter Devanāgarī…' : 'Enter IAST…';
-    labelFrom.classList.toggle('active', true);
-    labelTo.classList.toggle('active', false);
-
-    const carried = outputText.value;
-    inputText.value = carried;
-    applyFonts();
-    updateTools();
-    transliterate();
+    [from,to]=[to,from];
+    inputText.value=outputText.value;
+    refreshPair();
 }
+labelFrom.onchange=()=>{
+    if(labelFrom.value===to) return swapDirection();
+    from=labelFrom.value;
+    refreshPair();
+};
+labelTo.onchange=()=>{
+    if(labelTo.value===from) return swapDirection();
+    to=labelTo.value;
+    refreshPair();
+};
 
 function showToast(msg) {
     toast.textContent = msg;
@@ -282,11 +316,12 @@ const consonantData = [
     ['त','ta'],['थ','tha'],['द','da'],['ध','dha'],['न','na'],
     ['प','pa'],['फ','pha'],['ब','ba'],['भ','bha'],['म','ma'],
     ['य','ya'],['र','ra'],['ल','la'],['व','va'],
-    ['श','śa'],['ष','ṣa'],['स','sa'],['ह','ha'],['ळ','ḻa']
+    ['श','śa'],['ष','ṣa'],['स','sa'],['ह','ha'],['ळ','ḻa'],['क्ष','kṣa'],['ज्ञ','jña']
 ];
 const specialData = [
     ['ं','anusvāra','ṃ'],['ः','visarga','ḥ'],['ँ','candrabindu','m̐'],['ऽ','’'],
-    ['्','virāma','्'],['।','daṇḍa','।'],['॥','double daṇḍa','॥']
+    ['्','virāma','्'],['।','daṇḍa','।'],['॥','double daṇḍa','॥'],
+    ...Array.from('०१२३४५६७८९',(digit,i)=>[digit,String(i)])
 ];
 
 function chartSpelling(dev, spelling) {
@@ -301,15 +336,18 @@ function buildRefGrid(id, data) {
     const grid = document.getElementById(id);
     grid.replaceChildren();
     data.forEach(([dev, spelling, iast = chartSpelling(dev, spelling)]) => {
-        const label = chartSpelling(dev, spelling);
+        const digit = /[०-९]/.test(dev) && mode()==='orthographic';
         const item = document.createElement('div');
         item.className = 'ref-item';
-        item.title = 'Insert into input';
-        item.innerHTML = '<span class="ref-devanagari">' + dev + '</span><span class="ref-iast">' + label + '</span>';
+        item.title = (id==='specialGrid' ? spelling+' · ' : '')+'Insert into input';
+        item.innerHTML=[from,to].map(key=>{
+            const text=key==='iast'?(digit?dev:iast):Lipi.encode(dev,key);
+            return '<span lang="'+scripts[key][1]+'" class="'+(key==='iast'?'ref-iast':text.includes('𑑆')?'ref-devanagari newar-nukta':'ref-devanagari')+'">'+text+'</span>';
+        }).join('');
         item.addEventListener('click', () => {
             let {selectionStart: start, selectionEnd: end} = inputText;
-            let text = direction === 'devToIast' ? dev : iast;
-            if (direction === 'iastToDev' && dev === '्') {
+            let text = from==='iast'?(digit?dev:iast):Lipi.encode(dev,from);
+            if (from==='iast' && dev === '्') {
                 // In IAST, ka becomes k. A bare consonant already has a virāma.
                 const before = inputText.value.slice(0, start).normalize('NFC').toLowerCase();
                 for (const [letter, roman] of consonantData) {
@@ -330,13 +368,12 @@ function buildRefGrid(id, data) {
     });
 }
 
-buildRefGrid('specialGrid', specialData);
 
 vedicPanel.addEventListener('change',()=>{updateTools();transliterate();});
 for (const button of [accentOne,accentTwo,document.getElementById('removeAccent')]) {
     button.addEventListener('click',()=>{
-        const edit=Vedic.accentEdit(inputText.value,inputText.selectionStart,inputText.selectionEnd,
-            direction,mode(),button.dataset.mark || '');
+        const edit=Lipi.edit(inputText.value,inputText.selectionStart,inputText.selectionEnd,
+            from,mode(),button.dataset.mark || '');
         inputText.focus();
         if (!edit) return showToast('Place the cursor on or after a syllable');
         inputText.setRangeText(edit.text,edit.start,edit.end,'end');
@@ -345,12 +382,11 @@ for (const button of [accentOne,accentTwo,document.getElementById('removeAccent'
 }
 
 document.getElementById('tryVerse').addEventListener('click',()=>{
-    if (direction!=='devToIast') swapDirection();
+    if(from==='iast') [from,to]=[to,from];
     vedicPanel.querySelector('[value="scholarly"]').checked=true;
-    inputText.value='अ॒ग्निमी॑ळे';
+    inputText.value=Lipi.encode('अ॒ग्निमी॑ळे',from);
     vedicPanel.open=true;
-    updateTools();
-    transliterate();
+    refreshPair();
     inputText.focus();
     inputText.scrollIntoView({block:'center'});
 });
@@ -358,15 +394,15 @@ document.getElementById('tryVerse').addEventListener('click',()=>{
 /* ---------- Init ---------- */
 const incoming = new URLSearchParams(location.search);
 const initialText = incoming.get('q') || '';
-if (initialText && !/[\u0900-\u097f]/.test(initialText)) swapDirection();
+if (/[\u{11180}-\u{111DF}]/u.test(initialText)) from='sharada';
+else if (/[\u{11400}-\u{1147F}]/u.test(initialText)) from='newar';
+else if (initialText && !/[\u0900-\u097f]/.test(initialText)) [from,to]=[to,from];
 if (['scholarly','orthographic'].includes(incoming.get('mode'))) {
     vedicPanel.querySelector('[value="'+incoming.get('mode')+'"]').checked = true;
     vedicPanel.open = true;
 }
-applyFonts();
-updateTools();
 inputText.value = initialText;
-transliterate();
+refreshPair();
 </script>
 </body>
 </html>

@@ -149,3 +149,10 @@ For data changes separately bump the dictionary URL or the morphology filename
 and its worker URL. Existing tabs retain their current worker until closed.
 The replacement activates after its complete shell downloads, retaining data
 caches across ordinary updates.
+
+## Local preview
+
+Run `npm run dev` and open http://localhost:1234. This preview expands the
+site's server-side includes on each request. It unregisters the local offline
+worker so edits are visible after reload. Close older localhost tabs once
+when switching from an installed offline preview. Use nginx for offline tests.
