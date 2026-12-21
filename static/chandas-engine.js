@@ -3,11 +3,24 @@ function chandasTokens(input, offset=0) {
     const lines=[[]];
     let gap=false;
     const issues=[];
-    const chars=Array.from(input.matchAll(/.[\u0300-\u036f]*/gs));
+    const {dev,positions}=Lipi.unpack(input,'standard','auto');
+    const cleaned=dev.replace(/\[[ \t]*[०-९0-9]+(?:[.:][०-९0-9]+)*[ \t]*\]/g,m=>' '.repeat(m.length));
+    const chars=[];
+    for(const match of cleaned.matchAll(/.[\u0300-\u036f]*/gsu)){
+        const start=offset+positions[match.index],end=offset+positions[match.index+match[0].length];
+        if(/^[॒॑\u200b\ufeff\u2060]$/.test(match[0])){
+            if(chars.length) chars.at(-1).end=end;
+            continue;
+        }
+        const value=Lipi.standardInput(match[0]).normalize('NFC').toLowerCase()
+            .replace('ṁ','ṃ').replace(/^l̥$/u,'ḷ').replace(/^r̥$/u,'ṛ')
+            .replace(/^([ṃḥ])[\u030d\u0331]+$/u,'$1');
+        chars.push({value,start,end});
+    }
     for(let i=0;i<chars.length;i++){
-        const start=offset+chars[i].index;
-        let c=chars[i][0].normalize('NFC').toLowerCase().replace('ṁ','ṃ');
-        const next=chars[i+1]?.[0].normalize('NFC').toLowerCase();
+        const {start}=chars[i];
+        let c=chars[i].value;
+        const next=chars[i+1]?.value;
         if(/[।॥|\r\n]/.test(c)){
             if(lines.at(-1).length) lines.push([]);
             gap=false;
@@ -16,7 +29,7 @@ function chandasTokens(input, offset=0) {
         if(/[\s,;:!?\d०-९.()–—“”‘«»…"-]/.test(c)){ gap=true; continue; }
         if(["'",'’','ऽ','\u200c','\u200d'].includes(c)) continue;
         const push=s=>{
-            lines.at(-1).push({s,gap,start,end:offset+chars[i].index+chars[i][0].length});
+            lines.at(-1).push({s,gap,start,end:chars[i].end});
             gap=false;
         };
         if(c==='ॐ'){
@@ -26,12 +39,12 @@ function chandasTokens(input, offset=0) {
             push(devToIastMap[c]);
             if(next==='्'){
                 i++;
-                while(/[\u200c\u200d]/.test(chars[i+1]?.[0])) i++;
-                lines.at(-1).at(-1).end=offset+chars[i].index+1;
+                while(/[\u200c\u200d]/.test(chars[i+1]?.value)) i++;
+                lines.at(-1).at(-1).end=chars[i].end;
             }
             else if(!isMatra(next)) push('a');
         } else if(isMatra(c)){
-            if(isConsonant(chars[i-1]?.[0])) push(devToIastMap[c]);
+            if(isConsonant(chars[i-1]?.value)) push(devToIastMap[c]);
             else issues.push('Misplaced vowel sign at character '+(start+1));
         } else if(['ं','ँ','ः','ṃ','ḥ','m̐'].includes(c)){
             if(!gap && vowels.has(lines.at(-1).at(-1)?.s)) push(devToIastMap[c]||c);
@@ -63,7 +76,7 @@ function scanLine(tokens){
             else if(cluster.length) end=pos+1+(mark?1:0)+(cluster.length>1&&!mark?1:0);
         }
         const text=tokens.slice(from,end).map(t=>t.s).join('');
-        const long=!['a','i','u','ṛ','ḷ'].includes(v);
+        const long=!['a','i','u','ṛ','ḷ','ĕ','ŏ'].includes(v);
         const closed=cluster.length>=2 || (next===tokens.length && cluster.length>0);
         const reason=long?'The long vowel '+v+' makes this syllable heavy':
             mark?'The '+({ṃ:'anusvāra (ṃ)',ḥ:'visarga (ḥ)','m̐':'candrabindu'})[mark.s]+' after '+v+' makes this syllable heavy':
@@ -187,6 +200,14 @@ function describeScan(scan,m,curated){
 }
 
 function analyseChandas(input,chosen='',offset=0){
+    const original=matchChandas(input,chosen,offset);
+    // Preserve explicit pāda breaks. Only accept a reflow if it restores an exact match.
+    if(original.cost===0 || !/[\r\n]/.test(input) || /(?:\r?\n[ \t]*){2}/.test(input)) return original;
+    const joined=matchChandas(input.replace(/[\r\n]/g,' '),chosen,offset);
+    return joined.cost===0 && !joined.warning ? joined : original;
+}
+
+function matchChandas(input,chosen,offset){
     const {lines,issues}=chandasTokens(input,offset);
     const rows=lines.map(scanLine),count=rows.flat().length;
     if(rows.some(r=>!r.length)) issues.push('A line contains no vowel.');
@@ -198,7 +219,7 @@ function analyseChandas(input,chosen='',offset=0){
         .map(m=>segment(lines,rows,m,!!chosen)).filter(Boolean).sort((a,b)=>a.cost-b.cost);
     const best=candidates[0];
     if(!best||(!chosen&&(count<8||(count===8&&best.cost>0)||best.cost>Math.max(count>=15?2:1,Math.floor(count/10))))) return fallback;
-    const normalize=s=>devanagariToIAST(s.normalize('NFC')).toLowerCase().replace(/[\s।॥|०-९0-9]/g,'');
+    const normalize=s=>chandasTokens(s).lines.flat().map(t=>t.s).join('');
     const curated=normalize(input)===normalize(best.m.example);
     for(const scan of best.scans) describeScan(scan,best.m,curated);
     return {count,...best,alternatives:candidates.slice(1).filter(c=>c.cost===best.cost).map(c=>c.m.name)};
@@ -206,20 +227,21 @@ function analyseChandas(input,chosen='',offset=0){
 
 // Keep offsets in the original text when skipping a standalone speaker line.
 function speakerLine(text){
-    const match=text.match(/^\s*([^\r\n।|]+?)[ \t]*[।|:]?[ \t]*\r?\n/);
-    if(!match || !/[a-zA-Zअ-हॐāīūṛśṣ]/u.test(text.slice(match[0].length))) return '';
+    const {dev,positions}=Lipi.unpack(text,'standard','auto');
+    const match=dev.match(/^\s*([^\r\n।|]+?)[ \t]*[।|:]?[ \t]*\r?\n/);
+    if(!match || !/[a-zA-Zअ-हॐāīūṛśṣ]/u.test(dev.slice(match[0].length))) return '';
     const words=devanagariToIAST(match[1].normalize('NFC')).toLowerCase().replace(/[\s-]/g,'');
     return /^(?:śrī)?(?:bhagavān|arjuna|dhṛtarāṣṭra|sañjaya|sanjaya|vyāsa|sūta|devī|śiva|kṛṣṇa|rāma)uvāca$/.test(words)
-        ?match[0]:'';
+        ?text.slice(0,positions[match[0].length]):'';
 }
 function analyseStanzas(input,chosen='',includeSpeakers=false){
     const chunks=[];
     let start=0;
     function append(end){
         const text=input.slice(start,end);
-        if(/[^\s।॥|०-९0-9.()–—-]/.test(text)) chunks.push({text,start});
+        if(/[^\s।॥|०-९0-9.()–—\[\]-]/.test(Lipi.unpack(text,'standard','auto').dev)) chunks.push({text,start});
     }
-    for(const match of input.matchAll(/॥|\|\||(?:\r?\n[ \t]*){2,}/g)){
+    for(const match of input.matchAll(/॥|𑇆|𑑌|\|\||(?:\r?\n[ \t]*){2,}/gu)){
         append(match.index);
         start=match.index+match[0].length;
     }

@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version when the HTML, scripts or other bundled assets change.
-const shell = 'tripura-shell-34';
+const shell = 'tripura-shell-35';
 const pages = ['/', '/lipi', '/kosha', '/chandas', '/tithi'];
 const extras = [
     '/static/lexicon-worker.js?v=1', '/static/kosha-worker.js?v=3', '/static/offline-data.js?v=2',

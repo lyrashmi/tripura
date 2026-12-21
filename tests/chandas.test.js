@@ -2,10 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {metreGuide,scanLegend,rhythmGroups,metres,analyse,dev,latin,stanzas,libraryRows,ganas,quantity,scanSummary,slokaCadence}=vm.runInNewContext(
-    ['transliteration-engine','chandas-metres','chandas-engine','chandas-guide'].map(file=>
+const {Lipi,metreGuide,scanLegend,rhythmGroups,metres,analyse,dev,latin,stanzas,libraryRows,ganas,quantity,scanSummary,slokaCadence}=vm.runInNewContext(
+    ['transliteration-engine','lipi-scripts','chandas-metres','chandas-engine','chandas-guide'].map(file=>
         fs.readFileSync(require.resolve('../static/'+file+'.js'),'utf8')).join('\n')+
-    '\n({metreGuide,scanLegend,rhythmGroups,metres,libraryRows,ganas,quantity,scanSummary,slokaCadence,stanzas:analyseStanzas,analyse:analyseChandas,dev:iastToDevanagari,latin:devanagariToIAST})');
+    '\n({Lipi,metreGuide,scanLegend,rhythmGroups,metres,libraryRows,ganas,quantity,scanSummary,slokaCadence,stanzas:analyseStanzas,analyse:analyseChandas,dev:iastToDevanagari,latin:devanagariToIAST})');
 for(const m of metres) test(m.name,()=>{
     const input=latin(m.example);
     for(const text of [m.example,dev(input),input.toUpperCase().normalize('NFD')]){
@@ -198,4 +198,54 @@ test('groups from the start preserve the trailing two syllables',()=>{
     const groups=rhythmGroups(row);
     assert.equal(groups.map(g=>g.start).join(','),'0,3,6');
     assert.equal(groups.map(g=>g.name||g.weights).join(','),'ma,sa,GG');
+});
+
+for(const m of metres) test(m.name+' in four scripts and pasted variants',()=>{
+    const roman=latin(m.example);
+    const devanagari=dev(roman);
+    for(const input of [Lipi.encode(devanagari,'sharada'),Lipi.encode(devanagari,'newar'),
+        roman.replace(' ','\n'),roman.replace('a','á'),roman.replace(' ','\u200b '),
+        '[1.2] '+roman+' [३]',devanagari.replace(/([ािीुूेैोौ])/,'$1॑')]){
+        const [result]=stanzas(input);
+        assert.equal(result.m?.name,m.name,input+' '+result.error);
+        assert.equal(result.cost,0,input);
+    }
+});
+
+test('native stanza boundaries, speaker headings and source offsets',()=>{
+    for(const key of ['newar','sharada']){
+        const write=text=>Lipi.encode(text,key);
+        const heading=write('श्रीभगवानुवाच ।');
+        const verse=write(metres[0].example);
+        const source=heading+'\n'+verse+write(' १ ॥ ')+verse;
+        const results=stanzas(source);
+        assert.equal(results.length,2);
+        assert.equal(results[0].speaker,heading);
+        for(const result of results){
+            assert.equal(result.cost,0);
+            const first=result.scans[0].row[0];
+            assert.equal(source.slice(first.start,first.end),write('वा'));
+        }
+        const sample=write('अ॒ग्निमी॑ळे');
+        const row=analyse(sample).scans[0].row;
+        assert.equal(row.map(s=>sample.slice(s.start,s.end)).join(''),sample);
+        assert.equal(row.at(-1).text,'ḻe');
+    }
+});
+test('short vowels, explicit breaks and unsupported marks',()=>{
+    assert.deepEqual(Array.from(analyse('ĕ ŏ कॆ कॊ').scans[0].row,x=>x.weight),['L','L','L','L']);
+    assert.notEqual(analyse(metres[2].example.replace(' ',' । ')).cost,0);
+    assert.ok(analyse('कॊा').error);
+});
+
+test('mixed scripts preserve stanza boundaries and the original source ranges',()=>{
+    const first=Lipi.encode(metres[0].example,'newar');
+    const second=Lipi.encode(dev(metres[7].example),'sharada');
+    const text=first+' 𑑑 𑑌\n'+second;
+    const results=stanzas(text);
+    assert.deepEqual(Array.from(results,r=>r.m.name),['Anuṣṭubh','Vasantatilakā']);
+    assert.equal(results[1].scans[0].row[0].start,text.indexOf(second));
+    assert.equal(analyse('á ì u̱ e̍').count,4);
+    assert.equal(analyse('á ì u̱ e̍').error,undefined);
+    assert.ok(analyse('a @ i').error);
 });

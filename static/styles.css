@@ -2443,3 +2443,14 @@ input:is([type=checkbox],[type=radio]) { accent-color: var(--gold-700); }
     background-color: var(--card-bg);
     text-transform: none;
 }
+
+/* Keep mixed-script verse text and its source highlights in the same fonts. */
+.chandas #verse, .chandas .beat-detail, .chandas .source-line, .chandas .ch-notice {
+    font-family: var(--font-latin), var(--font-dev), 'Satisar Sharada', 'Nithya Ranjana NU', 'Noto Sans Newa', serif;
+    line-height: 2.2;
+}
+.chandas .newar-nukta { --newa-fallback: 'Noto Sans Newa'; }
+.chandas #verse.newar-nukta, .chandas .beat-detail.newar-nukta, .chandas .newar-nukta .source-line {
+    font-family: var(--font-latin), var(--font-dev), 'Satisar Sharada', var(--newa-fallback), serif;
+}
+.chandas .beats [lang="sa-Shrd"] { font-size: 1.3rem; }

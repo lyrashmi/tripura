@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Identify Sanskrit metres in Devanāgarī or IAST.">
+<meta name="description" content="Identify Sanskrit metres in Devanāgarī, IAST, Śāradā or Newar.">
 <title>Chandas - Sanskrit Poetic Metre</title>
-<!--# set var="asset_version" value="ui-20" -->
+<!--# set var="asset_version" value="ui-22" -->
 
 <!-- Night mode (must stay here to prevent white flash) -->
 <!--# include virtual="/includes/night-mode.html" -->
 <!--# include virtual="/includes/head-assets.html" -->
 <link rel="stylesheet" href="/static/styles.css?v=<!--# echo var="asset_version" -->">
+<link rel="stylesheet" href="/static/lipi.css?v=7">
 </head>
 
 <body class="chandas">
@@ -43,7 +44,7 @@
                 </svg>
             </button>
             </div>
-            <textarea id="verse" spellcheck="false" placeholder="Enter Devanāgarī or IAST…"></textarea>
+            <textarea id="verse" spellcheck="false" placeholder="Enter Devanāgarī, IAST, Śāradā or Newar…"></textarea>
             <div class="ch-row">
                 <span id="count" aria-live="polite"></span>
                 <button class="clear-btn" id="clear">Clear</button>
@@ -55,7 +56,7 @@
             <div class="ch-row">
                 <select id="compare" aria-label="Compare with a metre"><option value="">Auto-detect metre</option></select>
                 <select id="script" aria-label="Display script">
-                    <option value="auto">Original script</option><option>Devanāgarī</option><option>IAST</option><option value="Parallel">Both scripts</option>
+                    <option value="auto">Original script</option><option>Devanāgarī</option><option>IAST</option><option>Śāradā</option><option>Newar</option><option value="Parallel">Devanāgarī + IAST</option>
                 </select>
                 <label class="switch"><input id="detailed" type="checkbox">
                     <span class="track"><span class="knob"></span></span>
@@ -109,6 +110,7 @@
 <!--# include virtual="/includes/footer.html" -->
 </div>
 </main>
+<script src="/static/lipi-scripts.js?v=5"></script>
 <script>
 <!--# include virtual="/static/chandas-metres.js" -->
 <!--# include virtual="/static/chandas-engine.js" -->

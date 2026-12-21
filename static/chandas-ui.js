@@ -53,10 +53,15 @@
         $('compare').value='';
         render();
     }
-    let timer,summary;
+    let timer,summary,lastScan;
     function render(){
         clearTimeout(timer);
-        const results=analyseStanzas(verse.value,$('compare').value,$('includeSpeakers').checked);
+        verse.classList.toggle('newar-nukta',verse.value.includes('𑑆'));
+        const input=verse.value, metre=$('compare').value, speakers=$('includeSpeakers').checked;
+        if(!lastScan || lastScan.input!==input || lastScan.metre!==metre || lastScan.speakers!==speakers){
+            lastScan={input,metre,speakers,results:analyseStanzas(input,metre,speakers)};
+        }
+        const {results}=lastScan;
         $('speakerOption').hidden=!results.some(r=>r.speaker);
         const count=results.reduce((n,r)=>n+r.count,0);
         scan.replaceChildren();
@@ -112,10 +117,22 @@
                 });
             });
             if(!n) add(box,'small','Select a syllable to see why it is light or heavy.','ch-notice');
-            const display=$('script').value==='auto'?(/[\u0900-\u0963]/.test(result.text)?'Devanāgarī':'IAST'):$('script').value;
+            const display=$('script').value;
             scans.forEach((s,i)=>renderPada(box,s,i,display,output));
         });
         summary=output.join('\n');
+    }
+    function spellings(s,display){
+        if(display==='auto'){
+            const source=verse.value.slice(s.start,s.end);
+            display=/\p{Script=Newa}/u.test(source)?'Newar':
+                /\p{Script=Sharada}/u.test(source)?'Śāradā':
+                /[अ-ॐ]/u.test(source)?'Devanāgarī':'IAST';
+        }
+        const dev=s.om?'ॐ':iastToDevanagari(s.text);
+        if(display==='Parallel') return [dev,s.text];
+        if(display==='IAST') return [s.text];
+        return [Lipi.encode(dev,display==='Newar'?'newar':display==='Śāradā'?'sharada':'dev')];
     }
     function renderPada(box,scanRow,i,display,output){
         const {row,label,pattern:expected,cost,metric}=scanRow;
@@ -126,7 +143,9 @@
         const detailed=$('detailed').checked;
         const title=[location,detailed&&label!=='Even'?label:'',quantity(row.length,'syllable'),detailed?duration:''].filter(Boolean).join(' · ');
         add(box,'div',title,'ch-caption');
-        output.push(title,row.map(s=>s.text).join(' '));
+        const forms=row.map(s=>spellings(s,display));
+        output.push(title);
+        forms[0].forEach((_,n)=>output.push(forms.map(pair=>pair[n]).join(' ')));
         const actual=cells.map(c=>c.index===undefined?'·':symbol(row[c.index].weight));
         const targets=cells.map(c=>c.pos===undefined?'·':symbol(expected?.[c.pos]));
         if(cost&&detailed){
@@ -150,7 +169,7 @@
                 if(detailed) add(gap,'b','·');
                 return;
             }
-            const s=row[index],dev=s.om?'ॐ':iastToDevanagari(s.text);
+            const s=row[index],shown=forms[index].join(' · ');
             const heavy=s.weight==='G',wrong=kind==='wrong'||kind==='extra';
             const info=heavy?'Guru · Heavy · 2 mātrās':'Laghu · Light · 1 mātrā';
             let verdict='';
@@ -158,12 +177,12 @@
             else if(wrong) verdict='Expected '+(expected[pos]==='G'?'guru':'laghu')+' here.';
             else if(adjusted) verdict='This light syllable counts as heavy at the end of the pāda.';
             else if(expected&&detailed) verdict=expected[pos]==='x'?'The metre allows either weight here.':'Fits this position.';
-            if(adjusted||wrong) notices.push('Syllable '+(index+1)+' ('+s.text+') · '+verdict);
+            if(adjusted||wrong) notices.push('Syllable '+(index+1)+' ('+shown+') · '+verdict);
             if(pause&&detailed) notices.push('Pause after syllable '+(pos+1)+' · '+({
                 visible:'between words',annotated:'within a compound',
                 unconfirmed:'check here for a pause within a joined word'
             })[pause]);
-            const text=dev+' · '+s.text+' · '+info;
+            const text=shown+' · '+info;
             const position=location+' · Syllable '+(index+1);
             const b=button(line,'',()=>{
                 scan.querySelector('.selected')?.classList.remove('selected');
@@ -174,8 +193,11 @@
                 add(detail,'div',s.reason+'. '+verdict);
                 add(detail,'small',position);
                 const source=add(detail,'div','','source-line');
-                const before=Math.max(row[0].start,s.start-36);
-                const after=Math.min(row.at(-1).end,s.end+36);
+                detail.classList.toggle('newar-nukta',text.includes('𑑆')||verse.value.includes('𑑆'));
+                let before=Math.max(row[0].start,s.start-36);
+                let after=Math.min(row.at(-1).end,s.end+36);
+                if(/[\uDC00-\uDFFF]/.test(verse.value[before])) before--;
+                if(/[\uDC00-\uDFFF]/.test(verse.value[after])) after++;
                 source.append(verse.value.slice(before,s.start));
                 add(source,'mark',verse.value.slice(s.start,s.end));
                 source.append(verse.value.slice(s.end,after));
@@ -183,8 +205,13 @@
             b.className=(heavy?'heavy':'light')+(wrong?' mismatch':'')+(pause&&detailed?' yati':'');
             b.setAttribute('aria-label',position+' · '+text+'. '+s.reason+'. '+verdict);
             if(cost&&detailed) add(b,'span',targets[k],'target');
-            if(display!=='IAST') add(b,'span',dev,'akshara').lang='sa';
-            if(display!=='Devanāgarī') add(b,'span',s.text);
+            for(const word of forms[index]){
+                const lang=/\p{Script=Newa}/u.test(word)?'sa-Newa':
+                    /\p{Script=Sharada}/u.test(word)?'sa-Shrd':/[अ-ॐ]/u.test(word)?'sa':'sa-Latn';
+                const glyph=add(b,'span',word,lang==='sa'?'akshara':'');
+                glyph.lang=lang;
+                glyph.classList.toggle('newar-nukta',word.includes('𑑆'));
+            }
             add(b,'b',actual[k]+(wrong?' ⚠':adjusted?' *':''));
         });
         if(notices.length){

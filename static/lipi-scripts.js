@@ -43,15 +43,18 @@ const Lipi = (() => {
 
     // Browser selections and Vedic diagnostics use UTF-16 offsets.
     function unpack(text,mode,key) {
-        const {reverse,pairs}=scripts[key];
+
         let dev='', offset=0;
         const positions=[0];
         while(offset<text.length) {
             const ch=String.fromCodePoint(text.codePointAt(offset));
+            // Chandas accepts mixed-script passages and needs original offsets.
+            const source=key==='auto' ? (/\p{Script=Newa}/u.test(ch)?'newar':'sharada') : key;
+            const {reverse,pairs}=scripts[source];
             const pair=text.slice(offset,offset+4);
             // The older Om spelling also reads as O + candrabindu.
             // Keep those two signs distinct in exact transcription.
-            const combined=pairs.get(pair) ?? (key==='sharada' && pair==='𑆏𑆀' && mode!=='orthographic' ? 'ॐ' : null);
+            const combined=pairs.get(pair) ?? (source==='sharada' && pair==='𑆏𑆀' && mode!=='orthographic' ? 'ॐ' : null);
             const mapped=combined ?? reverse.get(ch) ?? ch;
             offset+=combined ? pair.length : ch.length;
             dev+=mapped;
@@ -124,5 +127,5 @@ const Lipi = (() => {
         const change=Vedic.accentEdit(dev,index(start),index(end),'devToIast',mode,mark);
         return change && {start:positions[change.start],end:positions[change.end],text:encode(change.text,from)};
     }
-    return {convert,edit,encode,sharada:text=>encode(text,'sharada')};
+    return {convert,edit,encode,unpack,standardInput,sharada:text=>encode(text,'sharada')};
 })();
