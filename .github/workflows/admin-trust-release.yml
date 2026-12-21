@@ -2,7 +2,6 @@ name: Admin trust release
 on:
   push:
     branches: [admin-trust-release-aefd266a]
-    paths: ['.github/workflows/admin-trust-release.yml']
 concurrency: tripura-vps
 permissions: {}
 jobs:
@@ -24,6 +23,7 @@ jobs:
             tmp=$(mktemp -d)
             trap 'rm -rf "$tmp"' EXIT
             cd "$tmp"
+            if grep -q 'Trust this browser' /opt/tripura-admin/templates/main.html; then exit 0; fi
             cp /root/tripura-trust.tar.gz release.tar.gz
             echo "aefd266a545b68051908bf2f9dde8e4d96488ef53ad0bff8581291cc15feb02c  release.tar.gz" | sha256sum -c -
             tar xzf release.tar.gz
